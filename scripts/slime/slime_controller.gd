@@ -25,6 +25,7 @@ var air_body_polygon := PackedVector2Array()
 var current_body_polygon := PackedVector2Array()
 var tap_feedback_timer := 0.0
 var landing_feedback_timer := 0.0
+var landing_mouth_timer := 0.0
 var idle_time := 0.0
 var blink_cooldown := 0.0
 var blink_timer := 0.0
@@ -68,6 +69,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Landing Feel")
 @export_range(0.08, 0.8, 0.01) var landing_feedback_duration := 0.34
+@export_range(0.2, 2.0, 0.05) var landing_mouth_hold_duration := 0.85
 
 @export_group("Drag Feel")
 @export_range(1.0, 40.0, 0.5) var follow_speed := 18.0
@@ -328,9 +330,11 @@ func _apply_idle_feedback(delta: float) -> void:
 
 
 func _apply_face_feedback(delta: float) -> void:
+	landing_mouth_timer = maxf(landing_mouth_timer - delta, 0.0)
 	var tap_weight := _get_tap_feedback_weight()
 	var press_weight := _get_press_feedback_weight() * (1.0 - _get_air_pose_weight())
 	var landing_weight := _get_landing_feedback_weight()
+	var landing_mouth_weight := maxf(landing_weight, _get_landing_mouth_weight())
 	var face_weight := maxf(tap_weight, press_weight * 0.85)
 	var blink_weight := _get_blink_feedback_weight()
 	var blend := clampf(16.0 * delta, 0.0, 1.0)
@@ -349,7 +353,7 @@ func _apply_face_feedback(delta: float) -> void:
 		+ landing_face_drop
 	)
 	var mouth_target_scale := mouth_rest_scale.lerp(Vector2(1.12, 0.72), landing_weight)
-	var mouth_target_points := _get_mouth_landing_points(landing_weight)
+	var mouth_target_points := _get_mouth_landing_points(landing_mouth_weight)
 	var left_blush_target_position := left_blush_rest_position + landing_face_drop + Vector2(-landing_face_spread * 1.6, 0.0)
 	var right_blush_target_position := right_blush_rest_position + landing_face_drop + Vector2(landing_face_spread * 1.6, 0.0)
 	var left_blush_target_scale := left_blush_rest_scale.lerp(landing_face_squash, landing_weight)
@@ -406,6 +410,18 @@ func _get_landing_feedback_weight() -> float:
 	return sin(progress * PI)
 
 
+func _get_landing_mouth_weight() -> float:
+	if landing_mouth_timer <= 0.0:
+		return 0.0
+
+	var progress := 1.0 - landing_mouth_timer / maxf(landing_mouth_hold_duration, 0.001)
+	if progress < 0.55:
+		return 1.0
+
+	var recover_progress := clampf((progress - 0.55) / 0.45, 0.0, 1.0)
+	return cos(recover_progress * PI * 0.5)
+
+
 func _get_mouth_landing_points(landing_weight: float) -> PackedVector2Array:
 	if mouth_rest_points.size() != 5:
 		return mouth_rest_points
@@ -450,6 +466,7 @@ func _schedule_next_blink() -> void:
 
 func _trigger_landing_feedback() -> void:
 	landing_feedback_timer = landing_feedback_duration
+	landing_mouth_timer = landing_mouth_hold_duration
 	target_scale = LANDING_SCALE
 
 
