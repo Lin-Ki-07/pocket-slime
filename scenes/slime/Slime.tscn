@@ -1,0 +1,54 @@
+[gd_scene load_steps=2 format=3 uid="uid://bwki4a3v0hryq"]
+
+[ext_resource type="Script" path="res://scripts/slime/slime_controller.gd" id="1_g2xyp"]
+
+[node name="Slime" type="Node2D"]
+position = Vector2(540, 1240)
+script = ExtResource("1_g2xyp")
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(0.22, 0.72, 0.96, 0.78)
+polygon = PackedVector2Array(-220, 20, -210, -32, -184, -84, -141, -124, -85, -150, -24, -160, 38, -156, 98, -138, 151, -104, 193, -58, 216, -4, 220, 50, 207, 94, 174, 124, 122, 143, 54, 153, -22, 154, -96, 146, -157, 125, -200, 84)
+
+[node name="BodyHighlight" type="Polygon2D" parent="."]
+position = Vector2(88, -82)
+color = Color(1, 1, 1, 0.45)
+polygon = PackedVector2Array(-34, 2, -25, -20, -5, -32, 17, -25, 30, -8, 27, 11, 11, 25, -11, 28, -29, 18)
+
+[node name="LeftEye" type="Polygon2D" parent="."]
+position = Vector2(-72, -16)
+color = Color(0.08, 0.11, 0.13, 1)
+polygon = PackedVector2Array(0, -24, 14, -20, 24, -9, 24, 8, 15, 21, 0, 26, -15, 21, -24, 8, -24, -9, -14, -20)
+
+[node name="LeftEyeShine" type="Polygon2D" parent="LeftEye"]
+position = Vector2(8, -9)
+color = Color(1, 1, 1, 0.9)
+polygon = PackedVector2Array(0, -6, 5, -4, 7, 1, 4, 5, -1, 6, -5, 3, -6, -2, -4, -5)
+
+[node name="RightEye" type="Polygon2D" parent="."]
+position = Vector2(72, -16)
+color = Color(0.08, 0.11, 0.13, 1)
+polygon = PackedVector2Array(0, -24, 14, -20, 24, -9, 24, 8, 15, 21, 0, 26, -15, 21, -24, 8, -24, -9, -14, -20)
+
+[node name="RightEyeShine" type="Polygon2D" parent="RightEye"]
+position = Vector2(8, -9)
+color = Color(1, 1, 1, 0.9)
+polygon = PackedVector2Array(0, -6, 5, -4, 7, 1, 4, 5, -1, 6, -5, 3, -6, -2, -4, -5)
+
+[node name="Mouth" type="Line2D" parent="."]
+points = PackedVector2Array(-36, 34, -18, 52, 0, 58, 18, 52, 36, 34)
+width = 8.0
+default_color = Color(0.08, 0.11, 0.13, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+joint_mode = 2
+
+[node name="LeftBlush" type="Polygon2D" parent="."]
+position = Vector2(-126, 42)
+color = Color(1, 0.58, 0.66, 0.52)
+polygon = PackedVector2Array(0, -13, 16, -8, 23, 4, 15, 15, -2, 17, -18, 9, -20, -5, -12, -13)
+
+[node name="RightBlush" type="Polygon2D" parent="."]
+position = Vector2(126, 42)
+color = Color(1, 0.58, 0.66, 0.52)
+polygon = PackedVector2Array(0, -13, 16, -8, 23, 4, 15, 15, -2, 17, -18, 9, -20, -5, -12, -13)
