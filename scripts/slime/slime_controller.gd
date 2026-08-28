@@ -7,6 +7,7 @@ var drag_offset := Vector2.ZERO
 var drag_target_global_position := Vector2.ZERO
 var previous_global_position := Vector2.ZERO
 var release_velocity := Vector2.ZERO
+var fall_velocity := 0.0
 var target_scale := Vector2.ONE
 var scale_velocity := Vector2.ZERO
 var grab_local_position := Vector2.ZERO
@@ -17,6 +18,7 @@ var current_body_polygon := PackedVector2Array()
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
 const AIR_HELD_SCALE := Vector2(0.98, 1.02)
+const LANDING_SCALE := Vector2(1.08, 0.90)
 const REST_COLOR := Color(0.18, 0.70, 0.96, 0.84)
 const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
@@ -47,6 +49,9 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(100.0, 2000.0, 50.0) var max_release_speed := 650.0
 @export_range(200.0, 6000.0, 100.0) var release_deceleration := 3200.0
 @export_range(0.0, 100.0, 5.0) var stop_speed := 30.0
+@export_range(200.0, 5000.0, 100.0) var fall_gravity := 2400.0
+@export_range(200.0, 3000.0, 100.0) var max_fall_speed := 1400.0
+@export_range(0.0, 20.0, 1.0) var ground_snap_distance := 4.0
 
 @export_group("Play Area")
 @export_range(0.0, 500.0, 10.0) var screen_margin := 220.0
@@ -72,6 +77,7 @@ func _process(delta: float) -> void:
 		_follow_drag_target(delta)
 	else:
 		_apply_release_motion(delta)
+		_apply_gravity_return(delta)
 	_apply_scale_spring(delta)
 	_apply_body_polygon_deformation(delta)
 	body.color = body.color.lerp(PRESSED_COLOR if is_pressed else REST_COLOR, 12.0 * delta)
@@ -100,6 +106,7 @@ func _try_press(screen_position: Vector2) -> void:
 	if Geometry2D.is_point_in_polygon(local_position, body.polygon):
 		is_pressed = true
 		release_velocity = Vector2.ZERO
+		fall_velocity = 0.0
 		scale_velocity = Vector2.ZERO
 		grab_local_position = local_position
 		drag_offset = global_position - screen_position
@@ -114,6 +121,7 @@ func _drag_to(screen_position: Vector2) -> void:
 
 
 func _follow_drag_target(delta: float) -> void:
+	fall_velocity = 0.0
 	global_position = global_position.lerp(
 		drag_target_global_position,
 		clampf(follow_speed * delta, 0.0, 1.0)
@@ -146,7 +154,8 @@ func _get_drag_scale(frame_movement: Vector2, delta: float) -> Vector2:
 func _apply_release_motion(delta: float) -> void:
 	if release_velocity.length() <= stop_speed:
 		release_velocity = Vector2.ZERO
-		target_scale = REST_SCALE
+		if fall_velocity <= 0.0:
+			target_scale = REST_SCALE
 		return
 
 	var next_position := _clamp_to_play_area(global_position + release_velocity * release_power * delta)
@@ -158,6 +167,25 @@ func _apply_release_motion(delta: float) -> void:
 	global_position = next_position
 	target_scale = _get_release_scale(release_velocity)
 	release_velocity = release_velocity.move_toward(Vector2.ZERO, release_deceleration * delta)
+
+
+func _apply_gravity_return(delta: float) -> void:
+	var grounded_y := _get_grounded_global_y()
+	if global_position.y >= grounded_y - ground_snap_distance:
+		if fall_velocity > 0.0:
+			target_scale = LANDING_SCALE
+		global_position.y = grounded_y
+		fall_velocity = 0.0
+		if release_velocity.y > 0.0:
+			release_velocity.y = 0.0
+		return
+
+	fall_velocity = minf(fall_velocity + fall_gravity * delta, max_fall_speed)
+	global_position.y = minf(global_position.y + fall_velocity * delta, grounded_y)
+	if is_equal_approx(global_position.y, grounded_y):
+		fall_velocity = 0.0
+		release_velocity.y = 0.0
+		target_scale = LANDING_SCALE
 
 
 func _get_release_scale(velocity: Vector2) -> Vector2:
@@ -319,8 +347,15 @@ func _clamp_to_play_area(target_position: Vector2) -> Vector2:
 func _place_on_floor_at_start() -> void:
 	var viewport_size := get_viewport_rect().size
 	global_position.x = viewport_size.x * 0.5
-	global_position.y = _get_floor_standing_y(viewport_size) - _get_body_bottom_offset() + ground_overlap
+	global_position.y = _get_grounded_global_y()
 	global_position = _clamp_to_play_area(global_position)
+
+
+func _get_grounded_global_y() -> float:
+	var viewport_size := get_viewport_rect().size
+	var body_bottom_offset := _get_body_bottom_offset_for_polygon(rest_body_polygon) * scale.y
+	var target_y := _get_floor_standing_y(viewport_size) - body_bottom_offset + ground_overlap
+	return _clamp_to_play_area(Vector2(global_position.x, target_y)).y
 
 
 func _get_floor_standing_y(viewport_size: Vector2) -> float:
@@ -353,6 +388,7 @@ func _release() -> void:
 		return
 	is_pressed = false
 	release_velocity = release_velocity.limit_length(max_release_speed)
+	fall_velocity = maxf(release_velocity.y * release_power, 0.0)
 	target_scale = REST_SCALE
 	grab_local_position = Vector2.ZERO
 	get_viewport().set_input_as_handled()
