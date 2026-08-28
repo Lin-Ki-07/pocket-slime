@@ -7,13 +7,18 @@ position = Vector2(540, 1240)
 script = ExtResource("1_g2xyp")
 
 [node name="Body" type="Polygon2D" parent="."]
-color = Color(0.22, 0.72, 0.96, 0.78)
-polygon = PackedVector2Array(-220, 20, -210, -32, -184, -84, -141, -124, -85, -150, -24, -160, 38, -156, 98, -138, 151, -104, 193, -58, 216, -4, 220, 50, 207, 94, 174, 124, 122, 143, 54, 153, -22, 154, -96, 146, -157, 125, -200, 84)
+color = Color(0.18, 0.70, 0.96, 0.84)
+polygon = PackedVector2Array(-228, 58, -220, 22, -204, -18, -178, -58, -144, -92, -102, -118, -54, -136, -2, -144, 50, -138, 98, -120, 140, -92, 174, -56, 202, -12, 218, 34, 220, 76, 204, 110, 170, 136, 120, 154, 58, 164, -8, 166, -74, 160, -132, 144, -180, 112, -212, 88)
+
+[node name="TopHighlight" type="Polygon2D" parent="."]
+position = Vector2(4, -2)
+color = Color(0.86, 0.98, 1, 0.22)
+polygon = PackedVector2Array(-104, -58, -78, -88, -34, -108, 18, -112, 66, -98, 100, -70, 110, -46, 70, -58, 18, -68, -34, -68, -78, -62)
 
 [node name="BodyHighlight" type="Polygon2D" parent="."]
-position = Vector2(88, -82)
-color = Color(1, 1, 1, 0.45)
-polygon = PackedVector2Array(-34, 2, -25, -20, -5, -32, 17, -25, 30, -8, 27, 11, 11, 25, -11, 28, -29, 18)
+position = Vector2(96, -82)
+color = Color(1, 1, 1, 0.58)
+polygon = PackedVector2Array(-28, -2, -20, -20, -2, -30, 18, -24, 30, -8, 26, 10, 9, 22, -12, 22, -27, 12)
 
 [node name="LeftEye" type="Polygon2D" parent="."]
 position = Vector2(-72, -16)
