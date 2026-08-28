@@ -13,6 +13,7 @@ var did_drag_since_press := false
 var previous_global_position := Vector2.ZERO
 var release_velocity := Vector2.ZERO
 var fall_velocity := 0.0
+var should_return_to_default_ground := false
 var target_scale := Vector2.ONE
 var scale_velocity := Vector2.ZERO
 var grab_local_position := Vector2.ZERO
@@ -125,6 +126,7 @@ func _try_press(screen_position: Vector2) -> void:
 	var local_position := body.to_local(screen_position)
 	if Geometry2D.is_point_in_polygon(local_position, body.polygon):
 		is_pressed = true
+		should_return_to_default_ground = false
 		release_velocity = Vector2.ZERO
 		fall_velocity = 0.0
 		scale_velocity = Vector2.ZERO
@@ -195,19 +197,37 @@ func _apply_release_motion(delta: float) -> void:
 
 
 func _apply_gravity_return(delta: float) -> void:
-	var grounded_y := _get_grounded_global_y()
-	if global_position.y >= grounded_y - ground_snap_distance:
-		if fall_velocity > 0.0:
+	var grounded_range := _get_grounded_global_y_range()
+	var min_grounded_y := grounded_range.x
+	var max_grounded_y := grounded_range.y
+	var default_grounded_y := _get_grounded_global_y()
+
+	if should_return_to_default_ground:
+		if global_position.y >= default_grounded_y - ground_snap_distance:
+			if fall_velocity > 0.0:
+				target_scale = LANDING_SCALE
+			global_position.y = default_grounded_y
+			fall_velocity = 0.0
+			release_velocity.y = minf(release_velocity.y, 0.0)
+			should_return_to_default_ground = false
+			return
+
+		fall_velocity = minf(fall_velocity + fall_gravity * delta, max_fall_speed)
+		global_position.y = minf(global_position.y + fall_velocity * delta, default_grounded_y)
+		return
+
+	if global_position.y >= min_grounded_y - ground_snap_distance:
+		if fall_velocity > 0.0 and global_position.y < min_grounded_y:
 			target_scale = LANDING_SCALE
-		global_position.y = grounded_y
+		global_position.y = clampf(global_position.y, min_grounded_y, max_grounded_y)
 		fall_velocity = 0.0
 		if release_velocity.y > 0.0:
 			release_velocity.y = 0.0
 		return
 
 	fall_velocity = minf(fall_velocity + fall_gravity * delta, max_fall_speed)
-	global_position.y = minf(global_position.y + fall_velocity * delta, grounded_y)
-	if is_equal_approx(global_position.y, grounded_y):
+	global_position.y = minf(global_position.y + fall_velocity * delta, min_grounded_y)
+	if is_equal_approx(global_position.y, min_grounded_y):
 		fall_velocity = 0.0
 		release_velocity.y = 0.0
 		target_scale = LANDING_SCALE
@@ -392,10 +412,12 @@ func _get_body_bounds(points: PackedVector2Array) -> Rect2:
 func _clamp_to_play_area(target_position: Vector2) -> Vector2:
 	var viewport_size := get_viewport_rect().size
 	var horizontal_margin := minf(screen_margin, viewport_size.x * 0.5)
-	var vertical_margin := minf(screen_margin, viewport_size.y * 0.5)
+	var top_margin := minf(screen_margin, viewport_size.y * 0.5)
+	var body_bottom_offset := _get_body_bottom_offset()
+	var bottom_limit := maxf(top_margin, viewport_size.y - body_bottom_offset * scale.y)
 	return Vector2(
 		clampf(target_position.x, horizontal_margin, viewport_size.x - horizontal_margin),
-		clampf(target_position.y, vertical_margin, viewport_size.y - vertical_margin)
+		clampf(target_position.y, top_margin, bottom_limit)
 	)
 
 
@@ -413,15 +435,39 @@ func _get_grounded_global_y() -> float:
 	return _clamp_to_play_area(Vector2(global_position.x, target_y)).y
 
 
+func _get_grounded_global_y_range() -> Vector2:
+	var viewport_size := get_viewport_rect().size
+	var floor_rect := _get_floor_rect(viewport_size)
+	var body_bottom_offset := _get_body_bottom_offset_for_polygon(rest_body_polygon) * scale.y
+	var min_y := floor_rect.position.y + ground_snap_distance - body_bottom_offset + ground_overlap
+	var max_y := floor_rect.end.y - body_bottom_offset + ground_overlap
+	var clamped_min_y := _clamp_to_play_area(Vector2(global_position.x, min_y)).y
+	var clamped_max_y := _clamp_to_play_area(Vector2(global_position.x, max_y)).y
+	if clamped_min_y > clamped_max_y:
+		return Vector2(clamped_max_y, clamped_min_y)
+	return Vector2(clamped_min_y, clamped_max_y)
+
+
 func _get_floor_standing_y(viewport_size: Vector2) -> float:
+	var floor_rect := _get_floor_rect(viewport_size)
+	return floor_rect.position.y + floor_rect.size.y * floor_standing_depth_ratio
+
+
+func _get_floor_rect(viewport_size: Vector2) -> Rect2:
 	var floor_node := get_node_or_null(floor_node_path)
 	if floor_node is Control:
-		var floor_rect := (floor_node as Control).get_global_rect()
-		return floor_rect.position.y + floor_rect.size.y * floor_standing_depth_ratio
+		return (floor_node as Control).get_global_rect()
 	if floor_node is CanvasItem:
 		var fallback_floor_height := viewport_size.y * (1.0 - fallback_floor_top_ratio)
-		return (floor_node as CanvasItem).global_position.y + fallback_floor_height * floor_standing_depth_ratio
-	return viewport_size.y * (fallback_floor_top_ratio + (1.0 - fallback_floor_top_ratio) * floor_standing_depth_ratio)
+		return Rect2(
+			Vector2(0.0, (floor_node as CanvasItem).global_position.y),
+			Vector2(viewport_size.x, fallback_floor_height)
+		)
+	var fallback_floor_top := viewport_size.y * fallback_floor_top_ratio
+	return Rect2(
+		Vector2(0.0, fallback_floor_top),
+		Vector2(viewport_size.x, viewport_size.y - fallback_floor_top)
+	)
 
 
 func _get_body_bottom_offset() -> float:
@@ -442,9 +488,11 @@ func _release() -> void:
 	if not is_pressed:
 		return
 	var should_trigger_tap := not did_drag_since_press
+	var grounded_range := _get_grounded_global_y_range()
 	is_pressed = false
 	release_velocity = release_velocity.limit_length(max_release_speed)
 	fall_velocity = maxf(release_velocity.y * release_power, 0.0)
+	should_return_to_default_ground = global_position.y < grounded_range.x
 	if should_trigger_tap:
 		tap_feedback_timer = tap_feedback_duration
 	else:
