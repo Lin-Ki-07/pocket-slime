@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://c7cxrlkdqli33"]
+[gd_scene format=3 uid="uid://c7cxrlkdqli33"]
 
 [ext_resource type="PackedScene" uid="uid://bwki4a3v0hryq" path="res://scenes/slime/Slime.tscn" id="1_8i2tf"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=1663451980]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -10,7 +10,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1147187851]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,8 +19,9 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.73, 0.89, 0.96, 1)
 
-[node name="Floor" type="ColorRect" parent="."]
+[node name="Floor" type="ColorRect" parent="." unique_id=736030583]
 layout_mode = 1
+anchors_preset = -1
 anchor_top = 0.82
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -28,4 +29,5 @@ grow_horizontal = 2
 grow_vertical = 0
 color = Color(0.58, 0.78, 0.86, 1)
 
-[node name="Slime" parent="." instance=ExtResource("1_8i2tf")]
+[node name="Slime" parent="." unique_id=1466163615 instance=ExtResource("1_8i2tf")]
+landing_feedback_duration = 0.52
