@@ -4,6 +4,8 @@ extends Node2D
 @onready var left_eye: Polygon2D = $LeftEye
 @onready var right_eye: Polygon2D = $RightEye
 @onready var mouth: Line2D = $Mouth
+@onready var left_blush: Polygon2D = $LeftBlush
+@onready var right_blush: Polygon2D = $RightBlush
 
 var is_pressed := false
 var drag_offset := Vector2.ZERO
@@ -26,9 +28,17 @@ var landing_feedback_timer := 0.0
 var idle_time := 0.0
 var blink_cooldown := 0.0
 var blink_timer := 0.0
+var left_eye_rest_position := Vector2.ZERO
+var right_eye_rest_position := Vector2.ZERO
 var left_eye_rest_scale := Vector2.ONE
 var right_eye_rest_scale := Vector2.ONE
 var mouth_rest_position := Vector2.ZERO
+var mouth_rest_scale := Vector2.ONE
+var mouth_rest_points := PackedVector2Array()
+var left_blush_rest_position := Vector2.ZERO
+var right_blush_rest_position := Vector2.ZERO
+var left_blush_rest_scale := Vector2.ONE
+var right_blush_rest_scale := Vector2.ONE
 
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
@@ -104,9 +114,17 @@ func _ready() -> void:
 	rest_body_polygon = body.polygon
 	air_body_polygon = _build_air_body_polygon(rest_body_polygon)
 	current_body_polygon = body.polygon
+	left_eye_rest_position = left_eye.position
+	right_eye_rest_position = right_eye.position
 	left_eye_rest_scale = left_eye.scale
 	right_eye_rest_scale = right_eye.scale
 	mouth_rest_position = mouth.position
+	mouth_rest_scale = mouth.scale
+	mouth_rest_points = mouth.points
+	left_blush_rest_position = left_blush.position
+	right_blush_rest_position = right_blush.position
+	left_blush_rest_scale = left_blush.scale
+	right_blush_rest_scale = right_blush.scale
 	randomize()
 	_schedule_next_blink()
 	_place_on_floor_at_start()
@@ -319,17 +337,36 @@ func _apply_face_feedback(delta: float) -> void:
 	var eye_target_scale := Vector2(1.08, 0.62)
 	var blink_target_scale := Vector2(1.10, 0.08)
 	var closed_eye_weight := maxf(blink_weight, landing_weight)
+	var landing_face_drop := Vector2(0.0, 10.0) * landing_weight
+	var landing_face_spread := 9.0 * landing_weight
+	var landing_face_squash := Vector2(1.04, 0.76)
+	var left_eye_target_position := left_eye_rest_position + landing_face_drop + Vector2(-landing_face_spread, 0.0)
+	var right_eye_target_position := right_eye_rest_position + landing_face_drop + Vector2(landing_face_spread, 0.0)
 	var mouth_target_position := (
 		mouth_rest_position
 		+ Vector2(0.0, -6.0) * tap_weight
 		+ Vector2(0.0, 4.0) * press_weight
-		+ Vector2(0.0, 5.0) * landing_weight
+		+ landing_face_drop
 	)
+	var mouth_target_scale := mouth_rest_scale.lerp(Vector2(1.12, 0.72), landing_weight)
+	var mouth_target_points := _get_mouth_landing_points(landing_weight)
+	var left_blush_target_position := left_blush_rest_position + landing_face_drop + Vector2(-landing_face_spread * 1.6, 0.0)
+	var right_blush_target_position := right_blush_rest_position + landing_face_drop + Vector2(landing_face_spread * 1.6, 0.0)
+	var left_blush_target_scale := left_blush_rest_scale.lerp(landing_face_squash, landing_weight)
+	var right_blush_target_scale := right_blush_rest_scale.lerp(landing_face_squash, landing_weight)
 	var left_expressive_eye_scale := left_eye_rest_scale.lerp(eye_target_scale, face_weight)
 	var right_expressive_eye_scale := right_eye_rest_scale.lerp(eye_target_scale, face_weight)
+	left_eye.position = left_eye.position.lerp(left_eye_target_position, blend)
+	right_eye.position = right_eye.position.lerp(right_eye_target_position, blend)
 	left_eye.scale = left_eye.scale.lerp(left_expressive_eye_scale.lerp(blink_target_scale, closed_eye_weight), blend)
 	right_eye.scale = right_eye.scale.lerp(right_expressive_eye_scale.lerp(blink_target_scale, closed_eye_weight), blend)
 	mouth.position = mouth.position.lerp(mouth_target_position, blend)
+	mouth.scale = mouth.scale.lerp(mouth_target_scale, blend)
+	mouth.points = _lerp_points(mouth.points, mouth_target_points, blend)
+	left_blush.position = left_blush.position.lerp(left_blush_target_position, blend)
+	right_blush.position = right_blush.position.lerp(right_blush_target_position, blend)
+	left_blush.scale = left_blush.scale.lerp(left_blush_target_scale, blend)
+	right_blush.scale = right_blush.scale.lerp(right_blush_target_scale, blend)
 
 
 func _get_tap_feedback_weight() -> float:
@@ -367,6 +404,30 @@ func _get_landing_feedback_weight() -> float:
 
 	var progress := 1.0 - landing_feedback_timer / maxf(landing_feedback_duration, 0.001)
 	return sin(progress * PI)
+
+
+func _get_mouth_landing_points(landing_weight: float) -> PackedVector2Array:
+	if mouth_rest_points.size() != 5:
+		return mouth_rest_points
+
+	var landing_points := PackedVector2Array([
+		Vector2(-30.0, 44.0),
+		Vector2(-15.0, 43.0),
+		Vector2(0.0, 42.0),
+		Vector2(15.0, 43.0),
+		Vector2(30.0, 44.0),
+	])
+	return _lerp_points(mouth_rest_points, landing_points, landing_weight)
+
+
+func _lerp_points(from_points: PackedVector2Array, to_points: PackedVector2Array, weight: float) -> PackedVector2Array:
+	if from_points.size() != to_points.size():
+		return to_points
+
+	var points := PackedVector2Array()
+	for index in range(from_points.size()):
+		points.append(from_points[index].lerp(to_points[index], weight))
+	return points
 
 
 func _can_apply_idle_feedback() -> bool:
