@@ -77,7 +77,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(0.2, 2.0, 0.05) var landing_mouth_hold_duration := 0.85
 
 @export_group("Drag Feel")
-@export_range(1.0, 40.0, 0.5) var follow_speed := 18.0
+@export_range(1.0, 40.0, 0.5) var follow_speed := 20.0
 @export_range(0.0, 0.4, 0.01) var max_stretch := 0.10
 @export_range(200.0, 3000.0, 50.0) var stretch_speed := 1250.0
 @export_range(0.0, 1.0, 0.05) var pull_stretch_influence := 0.45
@@ -90,7 +90,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Fluid Body")
 @export_range(0.0, 120.0, 5.0) var body_deformation_strength := 42.0
-@export_range(1.0, 30.0, 0.5) var body_deformation_speed := 12.0
+@export_range(1.0, 30.0, 0.5) var body_deformation_speed := 13.5
 @export_range(40.0, 300.0, 10.0) var grab_deformation_radius := 160.0
 @export_range(0.0, 0.35, 0.01) var body_pose_stretch := 0.16
 @export_range(0.0, 0.35, 0.01) var body_pose_squash := 0.10
