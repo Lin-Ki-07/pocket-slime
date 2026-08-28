@@ -22,6 +22,9 @@ var rest_body_polygon := PackedVector2Array()
 var air_body_polygon := PackedVector2Array()
 var current_body_polygon := PackedVector2Array()
 var tap_feedback_timer := 0.0
+var idle_time := 0.0
+var blink_cooldown := 0.0
+var blink_timer := 0.0
 var left_eye_rest_scale := Vector2.ONE
 var right_eye_rest_scale := Vector2.ONE
 var mouth_rest_position := Vector2.ZERO
@@ -38,6 +41,13 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Press Feel")
 @export_range(0.04, 0.5, 0.01) var press_feedback_duration := 0.16
+
+@export_group("Idle Feel")
+@export_range(0.0, 0.05, 0.005) var idle_breath_amount := 0.018
+@export_range(1.0, 6.0, 0.1) var idle_breath_duration := 3.2
+@export_range(0.04, 0.3, 0.01) var blink_duration := 0.12
+@export_range(1.0, 8.0, 0.1) var min_blink_interval := 2.6
+@export_range(1.0, 10.0, 0.1) var max_blink_interval := 5.4
 
 @export_group("Tap Feel")
 @export_range(4.0, 80.0, 1.0) var tap_drag_threshold := 24.0
@@ -91,6 +101,8 @@ func _ready() -> void:
 	left_eye_rest_scale = left_eye.scale
 	right_eye_rest_scale = right_eye.scale
 	mouth_rest_position = mouth.position
+	randomize()
+	_schedule_next_blink()
 	_place_on_floor_at_start()
 	drag_target_global_position = global_position
 	previous_global_position = global_position
@@ -103,6 +115,7 @@ func _process(delta: float) -> void:
 		_apply_release_motion(delta)
 		_apply_gravity_return(delta)
 		_apply_tap_feedback(delta)
+		_apply_idle_feedback(delta)
 	_apply_scale_spring(delta)
 	_apply_body_polygon_deformation(delta)
 	body.color = body.color.lerp(PRESSED_COLOR if is_pressed else REST_COLOR, 12.0 * delta)
@@ -253,15 +266,42 @@ func _apply_tap_feedback(delta: float) -> void:
 		target_scale = TAP_POP_SCALE.lerp(REST_SCALE, recover_progress)
 
 
+func _apply_idle_feedback(delta: float) -> void:
+	if not _can_apply_idle_feedback():
+		idle_time = 0.0
+		blink_timer = 0.0
+		return
+
+	idle_time += delta
+	var breath_progress := idle_time / maxf(idle_breath_duration, 0.001) * TAU
+	var breath_weight := (sin(breath_progress) + 1.0) * 0.5
+	var breath_amount := breath_weight * idle_breath_amount
+	target_scale = Vector2(1.0 + breath_amount * 0.35, 1.0 - breath_amount)
+
+	if blink_timer > 0.0:
+		blink_timer = maxf(blink_timer - delta, 0.0)
+		if blink_timer <= 0.0:
+			_schedule_next_blink()
+		return
+
+	blink_cooldown = maxf(blink_cooldown - delta, 0.0)
+	if blink_cooldown <= 0.0:
+		blink_timer = blink_duration
+
+
 func _apply_face_feedback(delta: float) -> void:
 	var tap_weight := _get_tap_feedback_weight()
 	var press_weight := _get_press_feedback_weight() * (1.0 - _get_air_pose_weight())
 	var face_weight := maxf(tap_weight, press_weight * 0.85)
+	var blink_weight := _get_blink_feedback_weight()
 	var blend := clampf(16.0 * delta, 0.0, 1.0)
 	var eye_target_scale := Vector2(1.08, 0.62)
+	var blink_target_scale := Vector2(1.10, 0.08)
 	var mouth_target_position := mouth_rest_position + Vector2(0.0, -6.0) * tap_weight + Vector2(0.0, 4.0) * press_weight
-	left_eye.scale = left_eye.scale.lerp(left_eye_rest_scale.lerp(eye_target_scale, face_weight), blend)
-	right_eye.scale = right_eye.scale.lerp(right_eye_rest_scale.lerp(eye_target_scale, face_weight), blend)
+	var left_expressive_eye_scale := left_eye_rest_scale.lerp(eye_target_scale, face_weight)
+	var right_expressive_eye_scale := right_eye_rest_scale.lerp(eye_target_scale, face_weight)
+	left_eye.scale = left_eye.scale.lerp(left_expressive_eye_scale.lerp(blink_target_scale, blink_weight), blend)
+	right_eye.scale = right_eye.scale.lerp(right_expressive_eye_scale.lerp(blink_target_scale, blink_weight), blend)
 	mouth.position = mouth.position.lerp(mouth_target_position, blend)
 
 
@@ -279,6 +319,36 @@ func _get_press_feedback_weight() -> float:
 
 	var progress := clampf(press_hold_time / maxf(press_feedback_duration, 0.001), 0.0, 1.0)
 	return sin(progress * PI * 0.5)
+
+
+func _get_blink_feedback_weight() -> float:
+	if blink_timer <= 0.0 or not _can_apply_idle_feedback():
+		return 0.0
+
+	var half_duration := maxf(blink_duration * 0.5, 0.001)
+	if blink_timer > half_duration:
+		var closing_progress := 1.0 - (blink_timer - half_duration) / half_duration
+		return sin(clampf(closing_progress, 0.0, 1.0) * PI * 0.5)
+
+	var opening_progress := 1.0 - blink_timer / half_duration
+	return cos(clampf(opening_progress, 0.0, 1.0) * PI * 0.5)
+
+
+func _can_apply_idle_feedback() -> bool:
+	return (
+		not is_pressed
+		and tap_feedback_timer <= 0.0
+		and release_velocity.is_zero_approx()
+		and is_zero_approx(fall_velocity)
+		and not should_return_to_default_ground
+	)
+
+
+func _schedule_next_blink() -> void:
+	blink_cooldown = randf_range(
+		minf(min_blink_interval, max_blink_interval),
+		maxf(min_blink_interval, max_blink_interval)
+	)
 
 
 func _get_release_scale(velocity: Vector2) -> Vector2:
