@@ -42,7 +42,9 @@ var right_blush_rest_position := Vector2.ZERO
 var left_blush_rest_scale := Vector2.ONE
 var right_blush_rest_scale := Vector2.ONE
 var contact_shadow_rest_color := Color.TRANSPARENT
+var contact_shadow_rest_position := Vector2.ZERO
 var contact_shadow_rest_scale := Vector2.ONE
+var contact_shadow_anchor_global_position := Vector2.ZERO
 
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
@@ -131,12 +133,14 @@ func _ready() -> void:
 	left_blush_rest_scale = left_blush.scale
 	right_blush_rest_scale = right_blush.scale
 	contact_shadow_rest_color = contact_shadow.color
+	contact_shadow_rest_position = contact_shadow.position
 	contact_shadow_rest_scale = contact_shadow.scale
 	randomize()
 	_schedule_next_blink()
 	_place_on_floor_at_start()
 	drag_target_global_position = global_position
 	previous_global_position = global_position
+	contact_shadow_anchor_global_position = contact_shadow.global_position
 
 
 func _process(delta: float) -> void:
@@ -186,6 +190,7 @@ func _try_press(screen_position: Vector2) -> void:
 		did_drag_since_press = false
 		press_hold_time = 0.0
 		tap_feedback_timer = 0.0
+		contact_shadow_anchor_global_position = contact_shadow.global_position
 		drag_offset = global_position - screen_position
 		drag_target_global_position = global_position
 		target_scale = _get_held_base_scale()
@@ -381,9 +386,17 @@ func _apply_face_feedback(delta: float) -> void:
 
 func _apply_contact_shadow_feedback(delta: float) -> void:
 	var air_weight := _get_air_pose_weight()
-	var shadow_alpha := contact_shadow_rest_color.a * (1.0 - air_weight)
-	var shadow_scale := contact_shadow_rest_scale.lerp(Vector2(0.82, 0.72), air_weight)
+	var fade_weight := pow(air_weight, 1.8)
+	var shadow_alpha := contact_shadow_rest_color.a * (1.0 - fade_weight)
+	var shadow_scale := contact_shadow_rest_scale.lerp(Vector2(0.82, 0.72), pow(air_weight, 1.35))
 	var blend := clampf(14.0 * delta, 0.0, 1.0)
+	if air_weight <= 0.01:
+		contact_shadow_anchor_global_position = to_global(contact_shadow_rest_position)
+
+	var shadow_global_position := contact_shadow_anchor_global_position
+	if air_weight <= 0.01:
+		shadow_global_position = to_global(contact_shadow_rest_position)
+	contact_shadow.position = contact_shadow.position.lerp(to_local(shadow_global_position), blend)
 	contact_shadow.color = contact_shadow.color.lerp(
 		Color(
 			contact_shadow_rest_color.r,
