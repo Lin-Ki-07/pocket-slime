@@ -29,3 +29,7 @@ project/assembly_name="Pocket Slime"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/softbody2d/plugin.cfg")
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
