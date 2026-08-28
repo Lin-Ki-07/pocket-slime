@@ -8,6 +8,7 @@ var drag_target_global_position := Vector2.ZERO
 var previous_global_position := Vector2.ZERO
 var release_velocity := Vector2.ZERO
 var target_scale := Vector2.ONE
+var scale_velocity := Vector2.ZERO
 
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
@@ -18,6 +19,13 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(1.0, 40.0, 0.5) var follow_speed := 18.0
 @export_range(0.0, 0.4, 0.01) var max_stretch := 0.10
 @export_range(200.0, 3000.0, 50.0) var stretch_speed := 1250.0
+@export_range(0.0, 1.0, 0.05) var pull_stretch_influence := 0.45
+@export_range(80.0, 600.0, 10.0) var pull_stretch_distance := 260.0
+@export_range(0.0, 0.2, 0.01) var max_pull_stretch := 0.08
+
+@export_group("Deformation Feel")
+@export_range(20.0, 200.0, 5.0) var deformation_stiffness := 95.0
+@export_range(1.0, 30.0, 0.5) var deformation_damping := 12.0
 
 @export_group("Release Feel")
 @export_range(0.0, 1.0, 0.01) var release_power := 0.18
@@ -46,7 +54,7 @@ func _process(delta: float) -> void:
 		_follow_drag_target(delta)
 	else:
 		_apply_release_motion(delta)
-	scale = scale.lerp(target_scale, 14.0 * delta)
+	_apply_scale_spring(delta)
 	body.color = body.color.lerp(PRESSED_COLOR if is_pressed else REST_COLOR, 12.0 * delta)
 	previous_global_position = global_position
 
@@ -73,6 +81,7 @@ func _try_press(screen_position: Vector2) -> void:
 	if Geometry2D.is_point_in_polygon(local_position, body.polygon):
 		is_pressed = true
 		release_velocity = Vector2.ZERO
+		scale_velocity = Vector2.ZERO
 		drag_offset = global_position - screen_position
 		drag_target_global_position = global_position
 		target_scale = PRESSED_SCALE
@@ -98,13 +107,17 @@ func _follow_drag_target(delta: float) -> void:
 
 
 func _get_drag_scale(frame_movement: Vector2, delta: float) -> Vector2:
-	if frame_movement.is_zero_approx() or delta <= 0.0:
+	var drag_pull := drag_target_global_position - global_position
+	var deformation_direction := frame_movement + drag_pull * pull_stretch_influence
+	if deformation_direction.is_zero_approx() or delta <= 0.0:
 		return PRESSED_SCALE
 
 	var speed := frame_movement.length() / delta
-	var stretch := minf(speed / stretch_speed, 1.0) * max_stretch
+	var movement_stretch := minf(speed / stretch_speed, 1.0) * max_stretch
+	var pull_stretch := minf(drag_pull.length() / pull_stretch_distance, 1.0) * max_pull_stretch
+	var stretch := movement_stretch + pull_stretch
 
-	if absf(frame_movement.x) > absf(frame_movement.y):
+	if absf(deformation_direction.x) > absf(deformation_direction.y):
 		return Vector2(PRESSED_SCALE.x + stretch, PRESSED_SCALE.y - stretch)
 	return Vector2(PRESSED_SCALE.x - stretch, PRESSED_SCALE.y + stretch)
 
@@ -133,6 +146,13 @@ func _get_release_scale(velocity: Vector2) -> Vector2:
 	if absf(velocity.x) > absf(velocity.y):
 		return Vector2(REST_SCALE.x + stretch, REST_SCALE.y - stretch)
 	return Vector2(REST_SCALE.x - stretch, REST_SCALE.y + stretch)
+
+
+func _apply_scale_spring(delta: float) -> void:
+	var scale_delta := target_scale - scale
+	scale_velocity += scale_delta * deformation_stiffness * delta
+	scale_velocity *= exp(-deformation_damping * delta)
+	scale += scale_velocity * delta
 
 
 func _clamp_to_play_area(target_position: Vector2) -> Vector2:
