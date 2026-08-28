@@ -28,8 +28,15 @@ const PRESSED_COLOR := Color(0.32, 0.80, 1.0, 0.84)
 @export_group("Play Area")
 @export_range(0.0, 500.0, 10.0) var screen_margin := 220.0
 
+@export_group("Grounding")
+@export var floor_node_path: NodePath = NodePath("../Floor")
+@export_range(0.5, 1.0, 0.01) var fallback_floor_top_ratio := 0.82
+@export_range(0.0, 0.8, 0.01) var floor_standing_depth_ratio := 0.50
+@export_range(-80.0, 80.0, 1.0) var ground_overlap := 0.0
+
 
 func _ready() -> void:
+	_place_on_floor_at_start()
 	drag_target_global_position = global_position
 	previous_global_position = global_position
 
@@ -136,6 +143,31 @@ func _clamp_to_play_area(target_position: Vector2) -> Vector2:
 		clampf(target_position.x, horizontal_margin, viewport_size.x - horizontal_margin),
 		clampf(target_position.y, vertical_margin, viewport_size.y - vertical_margin)
 	)
+
+
+func _place_on_floor_at_start() -> void:
+	var viewport_size := get_viewport_rect().size
+	global_position.x = viewport_size.x * 0.5
+	global_position.y = _get_floor_standing_y(viewport_size) - _get_body_bottom_offset() + ground_overlap
+	global_position = _clamp_to_play_area(global_position)
+
+
+func _get_floor_standing_y(viewport_size: Vector2) -> float:
+	var floor_node := get_node_or_null(floor_node_path)
+	if floor_node is Control:
+		var floor_rect := (floor_node as Control).get_global_rect()
+		return floor_rect.position.y + floor_rect.size.y * floor_standing_depth_ratio
+	if floor_node is CanvasItem:
+		var fallback_floor_height := viewport_size.y * (1.0 - fallback_floor_top_ratio)
+		return (floor_node as CanvasItem).global_position.y + fallback_floor_height * floor_standing_depth_ratio
+	return viewport_size.y * (fallback_floor_top_ratio + (1.0 - fallback_floor_top_ratio) * floor_standing_depth_ratio)
+
+
+func _get_body_bottom_offset() -> float:
+	var body_bottom := body.polygon[0].y
+	for point in body.polygon:
+		body_bottom = maxf(body_bottom, point.y)
+	return body.position.y + body_bottom * body.scale.y
 
 
 func _release() -> void:
