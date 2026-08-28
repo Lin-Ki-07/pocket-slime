@@ -1,0 +1,33 @@
+# Godot imported/cache files
+.godot/
+*.import
+
+# Godot exports and build outputs
+export/
+exports/
+build/
+dist/
+*.apk
+*.aab
+*.ipa
+
+# Android signing and local environment
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.env
+*.env.*
+local.properties
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local reference clones
+references/*/
+!references/README.md
+!references/pocket-slime-visual-reference.png
