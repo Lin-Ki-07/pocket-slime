@@ -1,10 +1,15 @@
 extends Node2D
 
 @onready var body: Polygon2D = $Body
+@onready var left_eye: Polygon2D = $LeftEye
+@onready var right_eye: Polygon2D = $RightEye
+@onready var mouth: Line2D = $Mouth
 
 var is_pressed := false
 var drag_offset := Vector2.ZERO
 var drag_target_global_position := Vector2.ZERO
+var press_screen_position := Vector2.ZERO
+var did_drag_since_press := false
 var previous_global_position := Vector2.ZERO
 var release_velocity := Vector2.ZERO
 var fall_velocity := 0.0
@@ -14,13 +19,23 @@ var grab_local_position := Vector2.ZERO
 var rest_body_polygon := PackedVector2Array()
 var air_body_polygon := PackedVector2Array()
 var current_body_polygon := PackedVector2Array()
+var tap_feedback_timer := 0.0
+var left_eye_rest_scale := Vector2.ONE
+var right_eye_rest_scale := Vector2.ONE
+var mouth_rest_position := Vector2.ZERO
 
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
 const AIR_HELD_SCALE := Vector2(0.98, 1.02)
 const LANDING_SCALE := Vector2(1.08, 0.90)
+const TAP_SQUASH_SCALE := Vector2(1.10, 0.88)
+const TAP_POP_SCALE := Vector2(0.96, 1.05)
 const REST_COLOR := Color(0.18, 0.70, 0.96, 0.84)
 const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
+
+@export_group("Tap Feel")
+@export_range(4.0, 80.0, 1.0) var tap_drag_threshold := 24.0
+@export_range(0.08, 0.8, 0.01) var tap_feedback_duration := 0.28
 
 @export_group("Drag Feel")
 @export_range(1.0, 40.0, 0.5) var follow_speed := 18.0
@@ -67,6 +82,9 @@ func _ready() -> void:
 	rest_body_polygon = body.polygon
 	air_body_polygon = _build_air_body_polygon(rest_body_polygon)
 	current_body_polygon = body.polygon
+	left_eye_rest_scale = left_eye.scale
+	right_eye_rest_scale = right_eye.scale
+	mouth_rest_position = mouth.position
 	_place_on_floor_at_start()
 	drag_target_global_position = global_position
 	previous_global_position = global_position
@@ -78,9 +96,11 @@ func _process(delta: float) -> void:
 	else:
 		_apply_release_motion(delta)
 		_apply_gravity_return(delta)
+		_apply_tap_feedback(delta)
 	_apply_scale_spring(delta)
 	_apply_body_polygon_deformation(delta)
 	body.color = body.color.lerp(PRESSED_COLOR if is_pressed else REST_COLOR, 12.0 * delta)
+	_apply_face_feedback(delta)
 	previous_global_position = global_position
 
 
@@ -109,6 +129,9 @@ func _try_press(screen_position: Vector2) -> void:
 		fall_velocity = 0.0
 		scale_velocity = Vector2.ZERO
 		grab_local_position = local_position
+		press_screen_position = screen_position
+		did_drag_since_press = false
+		tap_feedback_timer = 0.0
 		drag_offset = global_position - screen_position
 		drag_target_global_position = global_position
 		target_scale = _get_held_base_scale()
@@ -116,6 +139,8 @@ func _try_press(screen_position: Vector2) -> void:
 
 
 func _drag_to(screen_position: Vector2) -> void:
+	if screen_position.distance_to(press_screen_position) > tap_drag_threshold:
+		did_drag_since_press = true
 	drag_target_global_position = _clamp_to_play_area(screen_position + drag_offset)
 	get_viewport().set_input_as_handled()
 
@@ -186,6 +211,36 @@ func _apply_gravity_return(delta: float) -> void:
 		fall_velocity = 0.0
 		release_velocity.y = 0.0
 		target_scale = LANDING_SCALE
+
+
+func _apply_tap_feedback(delta: float) -> void:
+	if tap_feedback_timer <= 0.0:
+		return
+
+	tap_feedback_timer = maxf(tap_feedback_timer - delta, 0.0)
+	var progress := 1.0 - tap_feedback_timer / maxf(tap_feedback_duration, 0.001)
+	if progress < 0.35:
+		target_scale = REST_SCALE.lerp(TAP_SQUASH_SCALE, sin(progress / 0.35 * PI * 0.5))
+	else:
+		var recover_progress := clampf((progress - 0.35) / 0.65, 0.0, 1.0)
+		target_scale = TAP_POP_SCALE.lerp(REST_SCALE, recover_progress)
+
+
+func _apply_face_feedback(delta: float) -> void:
+	var tap_weight := _get_tap_feedback_weight()
+	var blend := clampf(16.0 * delta, 0.0, 1.0)
+	var eye_target_scale := Vector2(1.08, 0.62)
+	left_eye.scale = left_eye.scale.lerp(left_eye_rest_scale.lerp(eye_target_scale, tap_weight), blend)
+	right_eye.scale = right_eye.scale.lerp(right_eye_rest_scale.lerp(eye_target_scale, tap_weight), blend)
+	mouth.position = mouth.position.lerp(mouth_rest_position + Vector2(0.0, -6.0) * tap_weight, blend)
+
+
+func _get_tap_feedback_weight() -> float:
+	if tap_feedback_timer <= 0.0:
+		return 0.0
+
+	var progress := 1.0 - tap_feedback_timer / maxf(tap_feedback_duration, 0.001)
+	return sin(progress * PI)
 
 
 func _get_release_scale(velocity: Vector2) -> Vector2:
@@ -386,9 +441,13 @@ func _get_body_bottom_offset_for_polygon(polygon: PackedVector2Array) -> float:
 func _release() -> void:
 	if not is_pressed:
 		return
+	var should_trigger_tap := not did_drag_since_press
 	is_pressed = false
 	release_velocity = release_velocity.limit_length(max_release_speed)
 	fall_velocity = maxf(release_velocity.y * release_power, 0.0)
-	target_scale = REST_SCALE
+	if should_trigger_tap:
+		tap_feedback_timer = tap_feedback_duration
+	else:
+		target_scale = REST_SCALE
 	grab_local_position = Vector2.ZERO
 	get_viewport().set_input_as_handled()
