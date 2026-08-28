@@ -1,5 +1,6 @@
 extends Node2D
 
+@onready var contact_shadow: Polygon2D = $ContactShadow
 @onready var body: Polygon2D = $Body
 @onready var left_eye: Polygon2D = $LeftEye
 @onready var right_eye: Polygon2D = $RightEye
@@ -40,6 +41,8 @@ var left_blush_rest_position := Vector2.ZERO
 var right_blush_rest_position := Vector2.ZERO
 var left_blush_rest_scale := Vector2.ONE
 var right_blush_rest_scale := Vector2.ONE
+var contact_shadow_rest_color := Color.TRANSPARENT
+var contact_shadow_rest_scale := Vector2.ONE
 
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
@@ -127,6 +130,8 @@ func _ready() -> void:
 	right_blush_rest_position = right_blush.position
 	left_blush_rest_scale = left_blush.scale
 	right_blush_rest_scale = right_blush.scale
+	contact_shadow_rest_color = contact_shadow.color
+	contact_shadow_rest_scale = contact_shadow.scale
 	randomize()
 	_schedule_next_blink()
 	_place_on_floor_at_start()
@@ -147,6 +152,7 @@ func _process(delta: float) -> void:
 	_apply_body_polygon_deformation(delta)
 	body.color = body.color.lerp(PRESSED_COLOR if is_pressed else REST_COLOR, 12.0 * delta)
 	_apply_face_feedback(delta)
+	_apply_contact_shadow_feedback(delta)
 	previous_global_position = global_position
 
 
@@ -371,6 +377,23 @@ func _apply_face_feedback(delta: float) -> void:
 	right_blush.position = right_blush.position.lerp(right_blush_target_position, blend)
 	left_blush.scale = left_blush.scale.lerp(left_blush_target_scale, blend)
 	right_blush.scale = right_blush.scale.lerp(right_blush_target_scale, blend)
+
+
+func _apply_contact_shadow_feedback(delta: float) -> void:
+	var air_weight := _get_air_pose_weight()
+	var shadow_alpha := contact_shadow_rest_color.a * (1.0 - air_weight)
+	var shadow_scale := contact_shadow_rest_scale.lerp(Vector2(0.82, 0.72), air_weight)
+	var blend := clampf(14.0 * delta, 0.0, 1.0)
+	contact_shadow.color = contact_shadow.color.lerp(
+		Color(
+			contact_shadow_rest_color.r,
+			contact_shadow_rest_color.g,
+			contact_shadow_rest_color.b,
+			shadow_alpha
+		),
+		blend
+	)
+	contact_shadow.scale = contact_shadow.scale.lerp(shadow_scale, blend)
 
 
 func _get_tap_feedback_weight() -> float:
