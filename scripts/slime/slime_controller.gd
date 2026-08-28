@@ -10,6 +10,7 @@ var drag_offset := Vector2.ZERO
 var drag_target_global_position := Vector2.ZERO
 var press_screen_position := Vector2.ZERO
 var did_drag_since_press := false
+var press_hold_time := 0.0
 var previous_global_position := Vector2.ZERO
 var release_velocity := Vector2.ZERO
 var fall_velocity := 0.0
@@ -27,12 +28,16 @@ var mouth_rest_position := Vector2.ZERO
 
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
+const PRESS_SETTLED_SCALE := Vector2(1.12, 0.86)
 const AIR_HELD_SCALE := Vector2(0.98, 1.02)
 const LANDING_SCALE := Vector2(1.08, 0.90)
 const TAP_SQUASH_SCALE := Vector2(1.10, 0.88)
 const TAP_POP_SCALE := Vector2(0.96, 1.05)
 const REST_COLOR := Color(0.18, 0.70, 0.96, 0.84)
 const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
+
+@export_group("Press Feel")
+@export_range(0.04, 0.5, 0.01) var press_feedback_duration := 0.16
 
 @export_group("Tap Feel")
 @export_range(4.0, 80.0, 1.0) var tap_drag_threshold := 24.0
@@ -133,6 +138,7 @@ func _try_press(screen_position: Vector2) -> void:
 		grab_local_position = local_position
 		press_screen_position = screen_position
 		did_drag_since_press = false
+		press_hold_time = 0.0
 		tap_feedback_timer = 0.0
 		drag_offset = global_position - screen_position
 		drag_target_global_position = global_position
@@ -149,6 +155,7 @@ func _drag_to(screen_position: Vector2) -> void:
 
 func _follow_drag_target(delta: float) -> void:
 	fall_velocity = 0.0
+	press_hold_time += delta
 	global_position = global_position.lerp(
 		drag_target_global_position,
 		clampf(follow_speed * delta, 0.0, 1.0)
@@ -248,11 +255,14 @@ func _apply_tap_feedback(delta: float) -> void:
 
 func _apply_face_feedback(delta: float) -> void:
 	var tap_weight := _get_tap_feedback_weight()
+	var press_weight := _get_press_feedback_weight() * (1.0 - _get_air_pose_weight())
+	var face_weight := maxf(tap_weight, press_weight * 0.85)
 	var blend := clampf(16.0 * delta, 0.0, 1.0)
 	var eye_target_scale := Vector2(1.08, 0.62)
-	left_eye.scale = left_eye.scale.lerp(left_eye_rest_scale.lerp(eye_target_scale, tap_weight), blend)
-	right_eye.scale = right_eye.scale.lerp(right_eye_rest_scale.lerp(eye_target_scale, tap_weight), blend)
-	mouth.position = mouth.position.lerp(mouth_rest_position + Vector2(0.0, -6.0) * tap_weight, blend)
+	var mouth_target_position := mouth_rest_position + Vector2(0.0, -6.0) * tap_weight + Vector2(0.0, 4.0) * press_weight
+	left_eye.scale = left_eye.scale.lerp(left_eye_rest_scale.lerp(eye_target_scale, face_weight), blend)
+	right_eye.scale = right_eye.scale.lerp(right_eye_rest_scale.lerp(eye_target_scale, face_weight), blend)
+	mouth.position = mouth.position.lerp(mouth_target_position, blend)
 
 
 func _get_tap_feedback_weight() -> float:
@@ -261,6 +271,14 @@ func _get_tap_feedback_weight() -> float:
 
 	var progress := 1.0 - tap_feedback_timer / maxf(tap_feedback_duration, 0.001)
 	return sin(progress * PI)
+
+
+func _get_press_feedback_weight() -> float:
+	if not is_pressed:
+		return 0.0
+
+	var progress := clampf(press_hold_time / maxf(press_feedback_duration, 0.001), 0.0, 1.0)
+	return sin(progress * PI * 0.5)
 
 
 func _get_release_scale(velocity: Vector2) -> Vector2:
@@ -367,7 +385,10 @@ func _get_air_pose_weight() -> float:
 
 
 func _get_held_base_scale() -> Vector2:
-	return PRESSED_SCALE.lerp(AIR_HELD_SCALE, _get_air_pose_weight())
+	var air_weight := _get_air_pose_weight()
+	var press_weight := _get_press_feedback_weight() * (1.0 - air_weight)
+	var grounded_scale := PRESSED_SCALE.lerp(PRESS_SETTLED_SCALE, press_weight)
+	return grounded_scale.lerp(AIR_HELD_SCALE, air_weight)
 
 
 func _build_air_body_polygon(source_polygon: PackedVector2Array) -> PackedVector2Array:
