@@ -30,4 +30,5 @@ grow_vertical = 0
 color = Color(0.58, 0.78, 0.86, 1)
 
 [node name="Slime" parent="." unique_id=1466163615 instance=ExtResource("1_8i2tf")]
+position = Vector2(534, 1094)
 landing_feedback_duration = 0.52
