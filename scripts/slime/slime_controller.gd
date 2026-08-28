@@ -15,18 +15,18 @@ const REST_COLOR := Color(0.22, 0.72, 0.96, 0.78)
 const PRESSED_COLOR := Color(0.32, 0.80, 1.0, 0.84)
 
 @export_group("Drag Feel")
-@export_range(1.0, 40.0, 0.5) var follow_speed := 16.0
-@export_range(0.0, 0.4, 0.01) var max_stretch := 0.12
-@export_range(200.0, 3000.0, 50.0) var stretch_speed := 1400.0
+@export_range(1.0, 40.0, 0.5) var follow_speed := 18.0
+@export_range(0.0, 0.4, 0.01) var max_stretch := 0.10
+@export_range(200.0, 3000.0, 50.0) var stretch_speed := 1250.0
 
 @export_group("Release Feel")
-@export_range(0.0, 1.0, 0.01) var release_power := 0.28
-@export_range(100.0, 2000.0, 50.0) var max_release_speed := 850.0
-@export_range(200.0, 6000.0, 100.0) var release_deceleration := 2600.0
-@export_range(0.0, 100.0, 5.0) var stop_speed := 20.0
+@export_range(0.0, 1.0, 0.01) var release_power := 0.18
+@export_range(100.0, 2000.0, 50.0) var max_release_speed := 650.0
+@export_range(200.0, 6000.0, 100.0) var release_deceleration := 3200.0
+@export_range(0.0, 100.0, 5.0) var stop_speed := 30.0
 
 @export_group("Play Area")
-@export_range(0.0, 500.0, 10.0) var screen_margin := 230.0
+@export_range(0.0, 500.0, 10.0) var screen_margin := 220.0
 
 
 func _ready() -> void:
