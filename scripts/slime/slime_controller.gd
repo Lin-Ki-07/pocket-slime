@@ -13,13 +13,20 @@ const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
 const REST_COLOR := Color(0.22, 0.72, 0.96, 0.78)
 const PRESSED_COLOR := Color(0.32, 0.80, 1.0, 0.84)
-const FOLLOW_SPEED := 16.0
-const MAX_STRETCH := 0.12
-const STRETCH_SPEED := 1400.0
-const RELEASE_POWER := 0.28
-const MAX_RELEASE_SPEED := 850.0
-const RELEASE_DECELERATION := 2600.0
-const STOP_SPEED := 20.0
+
+@export_group("Drag Feel")
+@export_range(1.0, 40.0, 0.5) var follow_speed := 16.0
+@export_range(0.0, 0.4, 0.01) var max_stretch := 0.12
+@export_range(200.0, 3000.0, 50.0) var stretch_speed := 1400.0
+
+@export_group("Release Feel")
+@export_range(0.0, 1.0, 0.01) var release_power := 0.28
+@export_range(100.0, 2000.0, 50.0) var max_release_speed := 850.0
+@export_range(200.0, 6000.0, 100.0) var release_deceleration := 2600.0
+@export_range(0.0, 100.0, 5.0) var stop_speed := 20.0
+
+@export_group("Play Area")
+@export_range(0.0, 500.0, 10.0) var screen_margin := 230.0
 
 
 func _ready() -> void:
@@ -66,15 +73,16 @@ func _try_press(screen_position: Vector2) -> void:
 
 
 func _drag_to(screen_position: Vector2) -> void:
-	drag_target_global_position = screen_position + drag_offset
+	drag_target_global_position = _clamp_to_play_area(screen_position + drag_offset)
 	get_viewport().set_input_as_handled()
 
 
 func _follow_drag_target(delta: float) -> void:
 	global_position = global_position.lerp(
 		drag_target_global_position,
-		clampf(FOLLOW_SPEED * delta, 0.0, 1.0)
+		clampf(follow_speed * delta, 0.0, 1.0)
 	)
+	global_position = _clamp_to_play_area(global_position)
 
 	var frame_movement := global_position - previous_global_position
 	if delta > 0.0:
@@ -87,7 +95,7 @@ func _get_drag_scale(frame_movement: Vector2, delta: float) -> Vector2:
 		return PRESSED_SCALE
 
 	var speed := frame_movement.length() / delta
-	var stretch := minf(speed / STRETCH_SPEED, 1.0) * MAX_STRETCH
+	var stretch := minf(speed / stretch_speed, 1.0) * max_stretch
 
 	if absf(frame_movement.x) > absf(frame_movement.y):
 		return Vector2(PRESSED_SCALE.x + stretch, PRESSED_SCALE.y - stretch)
@@ -95,29 +103,45 @@ func _get_drag_scale(frame_movement: Vector2, delta: float) -> Vector2:
 
 
 func _apply_release_motion(delta: float) -> void:
-	if release_velocity.length() <= STOP_SPEED:
+	if release_velocity.length() <= stop_speed:
 		release_velocity = Vector2.ZERO
 		target_scale = REST_SCALE
 		return
 
-	global_position += release_velocity * RELEASE_POWER * delta
+	var next_position := _clamp_to_play_area(global_position + release_velocity * release_power * delta)
+	if not is_equal_approx(next_position.x, global_position.x + release_velocity.x * release_power * delta):
+		release_velocity.x = 0.0
+	if not is_equal_approx(next_position.y, global_position.y + release_velocity.y * release_power * delta):
+		release_velocity.y = 0.0
+
+	global_position = next_position
 	target_scale = _get_release_scale(release_velocity)
-	release_velocity = release_velocity.move_toward(Vector2.ZERO, RELEASE_DECELERATION * delta)
+	release_velocity = release_velocity.move_toward(Vector2.ZERO, release_deceleration * delta)
 
 
 func _get_release_scale(velocity: Vector2) -> Vector2:
-	var speed_ratio := minf(velocity.length() / MAX_RELEASE_SPEED, 1.0)
-	var stretch := speed_ratio * MAX_STRETCH
+	var speed_ratio := minf(velocity.length() / max_release_speed, 1.0)
+	var stretch := speed_ratio * max_stretch
 
 	if absf(velocity.x) > absf(velocity.y):
 		return Vector2(REST_SCALE.x + stretch, REST_SCALE.y - stretch)
 	return Vector2(REST_SCALE.x - stretch, REST_SCALE.y + stretch)
 
 
+func _clamp_to_play_area(target_position: Vector2) -> Vector2:
+	var viewport_size := get_viewport_rect().size
+	var horizontal_margin := minf(screen_margin, viewport_size.x * 0.5)
+	var vertical_margin := minf(screen_margin, viewport_size.y * 0.5)
+	return Vector2(
+		clampf(target_position.x, horizontal_margin, viewport_size.x - horizontal_margin),
+		clampf(target_position.y, vertical_margin, viewport_size.y - vertical_margin)
+	)
+
+
 func _release() -> void:
 	if not is_pressed:
 		return
 	is_pressed = false
-	release_velocity = release_velocity.limit_length(MAX_RELEASE_SPEED)
+	release_velocity = release_velocity.limit_length(max_release_speed)
 	target_scale = REST_SCALE
 	get_viewport().set_input_as_handled()
