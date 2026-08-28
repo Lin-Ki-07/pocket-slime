@@ -11,8 +11,8 @@ var target_scale := Vector2.ONE
 
 const REST_SCALE := Vector2.ONE
 const PRESSED_SCALE := Vector2(1.06, 0.92)
-const REST_COLOR := Color(0.22, 0.72, 0.96, 0.78)
-const PRESSED_COLOR := Color(0.32, 0.80, 1.0, 0.84)
+const REST_COLOR := Color(0.18, 0.70, 0.96, 0.84)
+const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Drag Feel")
 @export_range(1.0, 40.0, 0.5) var follow_speed := 18.0
