@@ -24,9 +24,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
     body {
-      background:
-        radial-gradient(circle at top, rgba(255,255,255,0.75), transparent 45%),
-        linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+      background: var(--bg);
       color: var(--ink);
       font-family: "Noto Sans SC", system-ui, sans-serif;
       overflow-x: hidden;
@@ -35,7 +33,7 @@
     .app {
       min-height: 100vh;
       position: relative;
-      padding: 24px 24px 40px;
+      padding: 0;
     }
 
     body.turning::before {
@@ -76,16 +74,18 @@
       line-height: 1.05;
       color: var(--ink);
       pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.5s ease;
     }
 
-    .intro-title .cursor {
-      display: inline-block;
-      width: 1px;
-      height: 1em;
-      margin-left: 0.08em;
-      transform: translateY(0.12em);
-      background: var(--ink);
-      animation: caret 0.8s steps(1) infinite;
+    /* The first cut is deliberately quiet: only the opening line and Slime. */
+    .topbar,
+    .story,
+    .trail,
+    .caption,
+    .diary,
+    .book-rail {
+      display: none !important;
     }
 
     .topbar {
@@ -124,11 +124,8 @@
     }
 
     .scene {
-      min-height: calc(100vh - 104px);
-      display: grid;
-      grid-template-columns: minmax(280px, 1.2fr) minmax(260px, 0.8fr);
-      gap: 34px;
-      align-items: center;
+      min-height: 100vh;
+      display: block;
       position: relative;
     }
 
@@ -207,11 +204,11 @@
 
     .slime-stage {
       position: relative;
-      min-height: 560px;
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 900px;
+      overflow: hidden;
     }
 
     .trail {
@@ -226,8 +223,8 @@
 
     .slime-bubble {
       position: absolute;
-      left: calc(50% + 126px);
-      top: 18%;
+      left: calc(50% + min(29vw, 145px));
+      top: calc(50% - min(16vw, 104px));
       transform: translateY(8px) scale(0.94);
       opacity: 0;
       background: rgba(255,255,255,0.9);
@@ -261,12 +258,53 @@
     }
 
     .slime-wrap {
-      width: min(54vw, 390px);
+      width: min(42vw, 300px);
       aspect-ratio: 1 / 1;
       position: relative;
       animation: arrive 4.6s ease-out forwards;
       transform-origin: 50% 72%;
       opacity: 0;
+      cursor: default;
+      user-select: none;
+    }
+
+    .slime-wrap:focus {
+      outline: none;
+    }
+
+    .slime-wrap:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 10px;
+      border-radius: 50%;
+    }
+
+    .slime-image {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 100%;
+      height: auto;
+      transform: translateX(-50%);
+      display: block;
+      animation: image-bounce 4.6s ease-out forwards;
+      pointer-events: none;
+    }
+
+    .slime-wrap.ready {
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .slime-wrap.ready .slime-image {
+      pointer-events: auto;
+    }
+
+    .slime-wrap .slime-shadow {
+      display: none;
+    }
+
+    .slime-wrap.react .slime-image {
+      animation: hello-bounce 0.68s cubic-bezier(.2,.8,.25,1);
     }
 
     .slime-shadow {
@@ -412,23 +450,7 @@
     }
 
     .arrival-text {
-      position: absolute;
-      left: 50%;
-      top: 15%;
-      transform: translateX(-50%);
-      opacity: 0;
-      color: var(--ink);
-      text-align: center;
-      transition: opacity 0.8s ease, transform 0.8s ease;
-      font-family: "Cormorant Garamond", serif;
-      font-size: clamp(1.5rem, 2.6vw, 2.3rem);
-      max-width: 18ch;
-      line-height: 1.2;
-    }
-
-    .arrival-text.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      display: none;
     }
 
     .diary {
@@ -579,18 +601,26 @@
 
     .hidden { display: none !important; }
 
-    @keyframes bounce {
-      0%   { transform: translateX(-50%) translateY(140px) scale(0.38, 0.35); opacity: 0; }
+    @keyframes image-bounce {
+      0%   { transform: translateX(-50%) translateY(12px) scale(0.84, 0.78); opacity: 0; }
       14%  { opacity: 1; }
-      38%  { transform: translateX(-50%) translateY(0) scale(1.02, 0.92); }
-      54%  { transform: translateX(-50%) translateY(-16px) scale(0.95, 1.05); }
-      70%  { transform: translateX(-50%) translateY(0) scale(1.02, 0.98); }
-      84%  { transform: translateX(-50%) translateY(-4px) scale(0.99, 1.01); }
+      38%  { transform: translateX(-50%) translateY(0) scale(1.04, 0.94); }
+      54%  { transform: translateX(-50%) translateY(-10px) scale(0.96, 1.04); }
+      70%  { transform: translateX(-50%) translateY(0) scale(1.03, 0.98); }
+      84%  { transform: translateX(-50%) translateY(-3px) scale(0.99, 1.01); }
       100% { transform: translateX(-50%) translateY(0) scale(1, 1); opacity: 1; }
     }
 
+    @keyframes hello-bounce {
+      0%   { transform: translateX(-50%) translateY(0) scale(1, 1); }
+      28%  { transform: translateX(-50%) translateY(4px) scale(1.10, 0.88); }
+      58%  { transform: translateX(-50%) translateY(-13px) scale(0.94, 1.07); }
+      82%  { transform: translateX(-50%) translateY(2px) scale(1.04, 0.97); }
+      100% { transform: translateX(-50%) translateY(0) scale(1, 1); }
+    }
+
     @keyframes arrive {
-      0%   { transform: translateX(28vw) scale(0.2); opacity: 0; }
+      0%   { transform: translateX(-62vw) scale(0.2); opacity: 0; }
       10%  { opacity: 1; }
       55%  { transform: translateX(0) scale(1.02); opacity: 1; }
       70%  { transform: translateX(0) scale(0.98); opacity: 1; }
@@ -633,22 +663,15 @@
         font-size: clamp(1.85rem, 5vw, 3rem);
       }
 
-      .scene {
-        grid-template-columns: 1fr;
-      }
-
       .slime-stage {
-        min-height: 420px;
-        order: -1;
+        min-height: 100vh;
       }
 
       .story {
         padding-left: 0;
       }
 
-      .app {
-        padding: 18px 18px 30px;
-      }
+      .app { padding: 0; }
     }
 
     @media (max-width: 640px) {
@@ -667,7 +690,7 @@
       }
 
       .slime-wrap {
-        width: min(72vw, 330px);
+        width: min(58vw, 260px);
       }
 
       .footer {
@@ -712,15 +735,7 @@
           <div class="arrival-text" id="arrival-text">Once upon a time, Slime came to you.</div>
           <div class="slime-wrap">
             <div class="slime-shadow"></div>
-            <div class="slime" aria-hidden="true">
-              <div class="face">
-                <span class="eye left"></span>
-                <span class="eye right"></span>
-                <span class="left-cheek"></span>
-                <span class="right-cheek"></span>
-                <span class="mouth"></span>
-              </div>
-            </div>
+            <img class="slime-image" src="assets/slime.svg" alt="Slime" />
             <div class="caption" id="caption-text">It pauses for a moment, then looks at you.</div>
           </div>
         </div>
@@ -777,8 +792,10 @@
       zh: {
         eyebrow: "Slime 的第一次见面",
         title: "很久很久以前，Slime 来到你面前。",
-        introStart: "很久很久以前，",
-        introBubble: "你好",
+        introStart: "很久很久以前",
+        encounter: "你遇到一只史莱姆",
+        introBubble: "Hi",
+        responseBubble: "你好呀",
         lede: "一只小小的生命正慢慢靠近，像一本安静童话书的第一页。",
         note: "它还在成长中。",
         caption: "它停了一下，然后轻轻看着你。",
@@ -796,8 +813,10 @@
       en: {
         eyebrow: "Slime's first meeting",
         title: "Once upon a time, Slime came to you.",
-        introStart: "Once upon a time,",
-        introBubble: "Hello",
+        introStart: "Once upon a time",
+        encounter: "You met a Slime",
+        introBubble: "Hi",
+        responseBubble: "Hello!",
         lede: "A small life is coming closer, softly and slowly, like the first page of a quiet picture book.",
         note: "It is still growing.",
         caption: "It pauses for a moment, then looks at you.",
@@ -837,6 +856,7 @@
     const footerDiary = document.getElementById("footer-diary");
     const meetBtn = document.getElementById("meet-btn");
     const diaryBtn = document.getElementById("diary-btn");
+    const slimeWrap = document.querySelector(".slime-wrap");
 
     const savedLang = localStorage.getItem("slime-site-lang");
     let currentLang = savedLang === "en" ? "en" : "zh";
@@ -853,7 +873,7 @@
       if (!introDone) {
         introTitle.textContent = "";
       } else {
-        introTitle.textContent = t.title;
+        introTitle.textContent = t.encounter;
       }
 
       eyebrow.textContent = t.eyebrow;
@@ -902,12 +922,31 @@
     });
     footerDiary.addEventListener("click", (event) => {
       event.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     });
 
     window.addEventListener("load", () => {
       applyLang(currentLang);
       runIntroSequence();
+    });
+
+    function reactToSlime() {
+      if (!slimeWrap.classList.contains("ready")) return;
+      slimeWrap.classList.remove("react");
+      void slimeWrap.offsetWidth;
+      slimeWrap.classList.add("react");
+      slimeBubble.textContent = copy[currentLang].responseBubble;
+      setTimeout(() => {
+        slimeBubble.textContent = copy[currentLang].introBubble;
+      }, 1600);
+    }
+
+    slimeWrap.addEventListener("click", reactToSlime);
+    slimeWrap.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        reactToSlime();
+      }
     });
 
     function typeText(target, text, speed, done) {
@@ -931,22 +970,30 @@
       homePage.hidden = true;
       diaryPage.hidden = true;
       slimeBubble.classList.remove("show");
+      slimeWrap.classList.remove("ready", "react");
+      slimeWrap.setAttribute("tabindex", "-1");
+      introTitle.style.opacity = "1";
 
       const textNode = document.createElement("span");
-      const cursor = document.createElement("span");
-      cursor.className = "cursor";
-      introTitle.replaceChildren(textNode, cursor);
+      introTitle.replaceChildren(textNode);
 
       typeText(textNode, t.introStart, 140, () => {
         setTimeout(() => {
           homePage.hidden = false;
-          introDone = true;
-          typeText(textNode, t.title, 50, () => {
-            arrivalText.classList.add("show");
-            setTimeout(() => {
-              slimeBubble.classList.add("show");
-            }, 650);
-          });
+          setTimeout(() => {
+            introTitle.style.opacity = "0";
+          }, 4100);
+          setTimeout(() => {
+            introTitle.style.opacity = "1";
+            typeText(introTitle, t.encounter, 150, () => {
+              introDone = true;
+              setTimeout(() => {
+                slimeBubble.classList.add("show");
+                slimeWrap.classList.add("ready");
+                slimeWrap.setAttribute("tabindex", "0");
+              }, 650);
+            });
+          }, 4750);
         }, 500);
       });
     }
