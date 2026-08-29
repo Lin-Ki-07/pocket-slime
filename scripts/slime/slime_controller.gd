@@ -80,13 +80,13 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(1.0, 40.0, 0.5) var follow_speed := 20.0
 @export_range(0.0, 0.4, 0.01) var max_stretch := 0.10
 @export_range(200.0, 3000.0, 50.0) var stretch_speed := 1250.0
-@export_range(0.0, 1.0, 0.05) var pull_stretch_influence := 0.45
+@export_range(0.0, 1.0, 0.05) var pull_stretch_influence := 0.40
 @export_range(80.0, 600.0, 10.0) var pull_stretch_distance := 260.0
-@export_range(0.0, 0.2, 0.01) var max_pull_stretch := 0.08
+@export_range(0.0, 0.2, 0.01) var max_pull_stretch := 0.07
 
 @export_group("Deformation Feel")
 @export_range(20.0, 200.0, 5.0) var deformation_stiffness := 95.0
-@export_range(1.0, 30.0, 0.5) var deformation_damping := 12.0
+@export_range(1.0, 30.0, 0.5) var deformation_damping := 12.5
 
 @export_group("Fluid Body")
 @export_range(0.0, 120.0, 5.0) var body_deformation_strength := 42.0
@@ -94,7 +94,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(40.0, 300.0, 10.0) var grab_deformation_radius := 160.0
 @export_range(0.0, 0.35, 0.01) var body_pose_stretch := 0.16
 @export_range(0.0, 0.35, 0.01) var body_pose_squash := 0.10
-@export_range(0.0, 1.0, 0.05) var release_body_deformation := 0.35
+@export_range(0.0, 1.0, 0.05) var release_body_deformation := 0.30
 @export_range(0.0, 220.0, 5.0) var air_pose_start_distance := 30.0
 @export_range(80.0, 480.0, 10.0) var air_pose_full_distance := 180.0
 
@@ -102,8 +102,8 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(0.0, 1.0, 0.01) var release_power := 0.18
 @export_range(100.0, 2000.0, 50.0) var max_release_speed := 650.0
 @export_range(200.0, 6000.0, 100.0) var release_deceleration := 3000.0
-@export_range(0.0, 100.0, 5.0) var stop_speed := 30.0
-@export_range(200.0, 5000.0, 100.0) var fall_gravity := 2400.0
+@export_range(0.0, 100.0, 5.0) var stop_speed := 35.0
+@export_range(200.0, 5000.0, 100.0) var fall_gravity := 2600.0
 @export_range(200.0, 3000.0, 100.0) var max_fall_speed := 1400.0
 @export_range(0.0, 20.0, 1.0) var ground_snap_distance := 4.0
 
@@ -388,12 +388,12 @@ func _apply_contact_shadow_feedback(delta: float) -> void:
 	var air_weight := _get_air_pose_weight()
 	if air_weight <= 0.01:
 		contact_shadow_anchor_global_position = to_global(contact_shadow_rest_position)
-		contact_shadow.position = contact_shadow_rest_position
+		contact_shadow.global_position = contact_shadow_anchor_global_position
 		contact_shadow.color = contact_shadow_rest_color
 		contact_shadow.scale = contact_shadow_rest_scale
 		return
 	if air_weight < 0.03:
-		contact_shadow.position = contact_shadow_rest_position
+		contact_shadow.global_position = Vector2(global_position.x, contact_shadow_anchor_global_position.y)
 		contact_shadow.color = contact_shadow_rest_color
 		contact_shadow.scale = contact_shadow_rest_scale
 		return
@@ -749,11 +749,11 @@ func _release() -> void:
 	if not is_pressed:
 		return
 	var should_trigger_tap := not did_drag_since_press
-	var grounded_range := _get_grounded_global_y_range()
+	var default_grounded_y := _get_grounded_global_y()
 	is_pressed = false
 	release_velocity = release_velocity.limit_length(max_release_speed)
 	fall_velocity = maxf(release_velocity.y * release_power, 0.0)
-	should_return_to_default_ground = global_position.y < grounded_range.x
+	should_return_to_default_ground = global_position.y < default_grounded_y
 	if should_trigger_tap:
 		tap_feedback_timer = tap_feedback_duration
 	else:
