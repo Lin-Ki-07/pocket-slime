@@ -74,7 +74,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Landing Feel")
 @export_range(0.08, 0.8, 0.01) var landing_feedback_duration := 0.30
-@export_range(0.2, 2.0, 0.05) var landing_mouth_hold_duration := 0.85
+@export_range(0.2, 2.0, 0.05) var landing_mouth_hold_duration := 0.95
 
 @export_group("Drag Feel")
 @export_range(1.0, 40.0, 0.5) var follow_speed := 20.0
@@ -392,8 +392,13 @@ func _apply_contact_shadow_feedback(delta: float) -> void:
 		contact_shadow.color = contact_shadow_rest_color
 		contact_shadow.scale = contact_shadow_rest_scale
 		return
+	if air_weight < 0.03:
+		contact_shadow.position = contact_shadow_rest_position
+		contact_shadow.color = contact_shadow_rest_color
+		contact_shadow.scale = contact_shadow_rest_scale
+		return
 
-	var fade_weight := pow(air_weight, 1.8)
+	var fade_weight := pow(air_weight, 2.2)
 	var shadow_alpha := contact_shadow_rest_color.a * (1.0 - fade_weight)
 	var shadow_scale := contact_shadow_rest_scale.lerp(Vector2(0.82, 0.72), pow(air_weight, 1.35))
 	var blend := clampf(14.0 * delta, 0.0, 1.0)
@@ -518,10 +523,14 @@ func _get_release_scale(velocity: Vector2) -> Vector2:
 
 
 func _apply_scale_spring(delta: float) -> void:
+	var should_keep_bottom_anchored := landing_feedback_timer > 0.0 and not is_pressed
+	var bottom_before_scale := _get_body_global_bottom_y() if should_keep_bottom_anchored else 0.0
 	var scale_delta := target_scale - scale
 	scale_velocity += scale_delta * deformation_stiffness * delta
 	scale_velocity *= exp(-deformation_damping * delta)
 	scale += scale_velocity * delta
+	if should_keep_bottom_anchored:
+		global_position.y += bottom_before_scale - _get_body_global_bottom_y()
 
 
 func _apply_body_polygon_deformation(delta: float) -> void:
@@ -730,6 +739,10 @@ func _get_body_bottom_offset_for_polygon(polygon: PackedVector2Array) -> float:
 	for point in polygon:
 		body_bottom = maxf(body_bottom, point.y)
 	return body.position.y + body_bottom * body.scale.y
+
+
+func _get_body_global_bottom_y() -> float:
+	return global_position.y + _get_body_bottom_offset() * scale.y
 
 
 func _release() -> void:
