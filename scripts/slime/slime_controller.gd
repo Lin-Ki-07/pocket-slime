@@ -99,9 +99,9 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(80.0, 480.0, 10.0) var air_pose_full_distance := 180.0
 
 @export_group("Release Feel")
-@export_range(0.0, 1.0, 0.01) var release_power := 0.18
-@export_range(100.0, 2000.0, 50.0) var max_release_speed := 650.0
-@export_range(200.0, 6000.0, 100.0) var release_deceleration := 3000.0
+@export_range(0.0, 1.0, 0.01) var release_power := 0.62
+@export_range(100.0, 3000.0, 50.0) var max_release_speed := 1150.0
+@export_range(200.0, 6000.0, 100.0) var release_deceleration := 2600.0
 @export_range(0.0, 100.0, 5.0) var stop_speed := 35.0
 @export_range(200.0, 5000.0, 100.0) var fall_gravity := 2600.0
 @export_range(200.0, 3000.0, 100.0) var max_fall_speed := 1400.0
@@ -248,8 +248,8 @@ func _apply_throw_motion(delta: float) -> void:
 	var default_grounded_y := _get_grounded_global_y()
 	if should_return_to_default_ground or global_position.y < default_grounded_y - ground_snap_distance:
 		should_return_to_default_ground = true
-		fall_velocity = minf(fall_velocity + fall_gravity * delta, max_fall_speed)
-		release_velocity.y = minf(release_velocity.y + fall_velocity * delta, max_fall_speed)
+		release_velocity.y = minf(release_velocity.y + fall_gravity * delta, max_fall_speed)
+		fall_velocity = maxf(release_velocity.y, 0.0)
 
 	var next_position := global_position + release_velocity * release_power * delta
 	var clamped_position := _clamp_to_play_area(next_position)
@@ -273,6 +273,7 @@ func _apply_throw_motion(delta: float) -> void:
 		fall_velocity = 0.0
 	else:
 		release_velocity.x = move_toward(release_velocity.x, 0.0, air_drag * delta)
+		release_velocity.y = move_toward(release_velocity.y, 0.0, air_drag * 0.25 * delta)
 		if clamped_position.y >= default_grounded_y and release_velocity.y >= 0.0:
 			should_return_to_default_ground = false
 			fall_velocity = 0.0
