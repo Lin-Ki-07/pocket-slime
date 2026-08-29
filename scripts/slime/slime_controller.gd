@@ -113,7 +113,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(20.0, 500.0, 5.0) var min_bounce_speed := 180.0
 
 @export_group("Play Area")
-@export_range(0.0, 500.0, 10.0) var screen_margin := 220.0
+@export_range(0.0, 200.0, 5.0) var screen_margin := 20.0
 
 @export_group("Grounding")
 @export var floor_node_path: NodePath = NodePath("../Floor")
@@ -672,10 +672,17 @@ func _clamp_to_play_area(target_position: Vector2) -> Vector2:
 	var viewport_size := get_viewport_rect().size
 	var horizontal_margin := minf(screen_margin, viewport_size.x * 0.5)
 	var top_margin := minf(screen_margin, viewport_size.y * 0.5)
+	var body_horizontal_offsets := _get_body_horizontal_offsets()
 	var body_bottom_offset := _get_body_bottom_offset()
 	var bottom_limit := maxf(top_margin, viewport_size.y - body_bottom_offset * scale.y)
+	var left_limit := horizontal_margin - body_horizontal_offsets.x
+	var right_limit := viewport_size.x - horizontal_margin - body_horizontal_offsets.y
+	if left_limit > right_limit:
+		var middle := (left_limit + right_limit) * 0.5
+		left_limit = middle
+		right_limit = middle
 	return Vector2(
-		clampf(target_position.x, horizontal_margin, viewport_size.x - horizontal_margin),
+		clampf(target_position.x, left_limit, right_limit),
 		clampf(target_position.y, top_margin, bottom_limit)
 	)
 
@@ -731,6 +738,14 @@ func _get_floor_rect(viewport_size: Vector2) -> Rect2:
 
 func _get_body_bottom_offset() -> float:
 	return _get_body_bottom_offset_for_polygon(body.polygon)
+
+
+func _get_body_horizontal_offsets() -> Vector2:
+	if body.polygon.is_empty():
+		return Vector2.ZERO
+
+	var bounds := _get_body_bounds(body.polygon)
+	return Vector2(body.position.x + bounds.position.x * body.scale.x, body.position.x + bounds.end.x * body.scale.x)
 
 
 func _get_body_bottom_offset_for_polygon(polygon: PackedVector2Array) -> float:
