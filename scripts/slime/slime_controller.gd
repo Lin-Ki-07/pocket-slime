@@ -106,6 +106,10 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(200.0, 5000.0, 100.0) var fall_gravity := 2600.0
 @export_range(200.0, 3000.0, 100.0) var max_fall_speed := 1400.0
 @export_range(0.0, 20.0, 1.0) var ground_snap_distance := 4.0
+@export_range(0.0, 1.0, 0.01) var ground_bounce := 0.42
+@export_range(0.0, 2000.0, 25.0) var ground_friction := 900.0
+@export_range(0.0, 2000.0, 25.0) var air_drag := 140.0
+@export_range(20.0, 500.0, 5.0) var min_bounce_speed := 180.0
 
 @export_group("Play Area")
 @export_range(0.0, 500.0, 10.0) var screen_margin := 220.0
@@ -147,8 +151,7 @@ func _process(delta: float) -> void:
 	if is_pressed:
 		_follow_drag_target(delta)
 	else:
-		_apply_release_motion(delta)
-		_apply_gravity_return(delta)
+		_apply_throw_motion(delta)
 		_apply_landing_feedback(delta)
 		_apply_tap_feedback(delta)
 		_apply_idle_feedback(delta)
@@ -236,59 +239,50 @@ func _get_drag_scale(frame_movement: Vector2, delta: float) -> Vector2:
 	return Vector2(base_scale.x - stretch, base_scale.y + stretch)
 
 
-func _apply_release_motion(delta: float) -> void:
-	if release_velocity.length() <= stop_speed:
-		release_velocity = Vector2.ZERO
-		if fall_velocity <= 0.0:
-			target_scale = REST_SCALE
+func _apply_throw_motion(delta: float) -> void:
+	if release_velocity.is_zero_approx() and is_zero_approx(fall_velocity):
+		should_return_to_default_ground = false
+		target_scale = REST_SCALE
 		return
 
-	var next_position := _clamp_to_play_area(global_position + release_velocity * release_power * delta)
-	if not is_equal_approx(next_position.x, global_position.x + release_velocity.x * release_power * delta):
-		release_velocity.x = 0.0
-	if not is_equal_approx(next_position.y, global_position.y + release_velocity.y * release_power * delta):
-		release_velocity.y = 0.0
-
-	global_position = next_position
-	target_scale = _get_release_scale(release_velocity)
-	release_velocity = release_velocity.move_toward(Vector2.ZERO, release_deceleration * delta)
-
-
-func _apply_gravity_return(delta: float) -> void:
-	var grounded_range := _get_grounded_global_y_range()
-	var min_grounded_y := grounded_range.x
-	var max_grounded_y := grounded_range.y
 	var default_grounded_y := _get_grounded_global_y()
-
-	if should_return_to_default_ground:
-		if global_position.y >= default_grounded_y - ground_snap_distance:
-			if fall_velocity > 0.0:
-				_trigger_landing_feedback()
-			global_position.y = default_grounded_y
-			fall_velocity = 0.0
-			release_velocity.y = minf(release_velocity.y, 0.0)
-			should_return_to_default_ground = false
-			return
-
+	if should_return_to_default_ground or global_position.y < default_grounded_y - ground_snap_distance:
+		should_return_to_default_ground = true
 		fall_velocity = minf(fall_velocity + fall_gravity * delta, max_fall_speed)
-		global_position.y = minf(global_position.y + fall_velocity * delta, default_grounded_y)
-		return
+		release_velocity.y = minf(release_velocity.y + fall_velocity * delta, max_fall_speed)
 
-	if global_position.y >= min_grounded_y - ground_snap_distance:
-		if fall_velocity > 0.0 and global_position.y < min_grounded_y:
+	var next_position := global_position + release_velocity * release_power * delta
+	var clamped_position := _clamp_to_play_area(next_position)
+
+	if not is_equal_approx(clamped_position.x, next_position.x):
+		release_velocity.x = -release_velocity.x * 0.28
+		clamped_position.x = next_position.x
+		clamped_position = _clamp_to_play_area(clamped_position)
+
+	if should_return_to_default_ground and next_position.y >= default_grounded_y:
+		clamped_position.y = default_grounded_y
+		var impact_speed := absf(release_velocity.y)
+		if impact_speed >= min_bounce_speed:
+			release_velocity.y = -impact_speed * ground_bounce
+			release_velocity.x = move_toward(release_velocity.x, 0.0, ground_friction * delta)
 			_trigger_landing_feedback()
-		global_position.y = clampf(global_position.y, min_grounded_y, max_grounded_y)
-		fall_velocity = 0.0
-		if release_velocity.y > 0.0:
+		else:
 			release_velocity.y = 0.0
-		return
-
-	fall_velocity = minf(fall_velocity + fall_gravity * delta, max_fall_speed)
-	global_position.y = minf(global_position.y + fall_velocity * delta, min_grounded_y)
-	if is_equal_approx(global_position.y, min_grounded_y):
+			should_return_to_default_ground = false
+			_trigger_landing_feedback()
 		fall_velocity = 0.0
-		release_velocity.y = 0.0
-		_trigger_landing_feedback()
+	else:
+		release_velocity.x = move_toward(release_velocity.x, 0.0, air_drag * delta)
+		if clamped_position.y >= default_grounded_y and release_velocity.y >= 0.0:
+			should_return_to_default_ground = false
+			fall_velocity = 0.0
+			release_velocity.y = 0.0
+
+	global_position = clamped_position
+	target_scale = _get_release_scale(release_velocity)
+	if release_velocity.length() <= stop_speed and not should_return_to_default_ground:
+		release_velocity = Vector2.ZERO
+		target_scale = REST_SCALE
 
 
 func _apply_tap_feedback(delta: float) -> void:
@@ -755,11 +749,10 @@ func _release() -> void:
 	if not is_pressed:
 		return
 	var should_trigger_tap := not did_drag_since_press
-	var default_grounded_y := _get_grounded_global_y()
 	is_pressed = false
 	release_velocity = release_velocity.limit_length(max_release_speed)
-	fall_velocity = maxf(release_velocity.y * release_power, 0.0)
-	should_return_to_default_ground = global_position.y < default_grounded_y
+	fall_velocity = 0.0
+	should_return_to_default_ground = true
 	if should_trigger_tap:
 		tap_feedback_timer = tap_feedback_duration
 	else:
