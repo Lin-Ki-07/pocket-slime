@@ -523,7 +523,7 @@ func _get_release_scale(velocity: Vector2) -> Vector2:
 
 
 func _apply_scale_spring(delta: float) -> void:
-	var should_keep_bottom_anchored := landing_feedback_timer > 0.0 and not is_pressed
+	var should_keep_bottom_anchored := _should_keep_body_bottom_anchored()
 	var bottom_before_scale := _get_body_global_bottom_y() if should_keep_bottom_anchored else 0.0
 	var scale_delta := target_scale - scale
 	scale_velocity += scale_delta * deformation_stiffness * delta
@@ -743,6 +743,12 @@ func _get_body_bottom_offset_for_polygon(polygon: PackedVector2Array) -> float:
 
 func _get_body_global_bottom_y() -> float:
 	return global_position.y + _get_body_bottom_offset() * scale.y
+
+
+func _should_keep_body_bottom_anchored() -> bool:
+	if _get_air_pose_weight() > 0.0:
+		return false
+	return is_pressed or tap_feedback_timer > 0.0 or landing_feedback_timer > 0.0
 
 
 func _release() -> void:
