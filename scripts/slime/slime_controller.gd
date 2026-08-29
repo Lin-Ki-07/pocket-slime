@@ -59,7 +59,7 @@ const REST_COLOR := Color(0.18, 0.70, 0.96, 0.84)
 const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Press Feel")
-@export_range(0.04, 0.5, 0.01) var press_feedback_duration := 0.16
+@export_range(0.04, 0.5, 0.01) var press_feedback_duration := 0.14
 
 @export_group("Idle Feel")
 @export_range(0.0, 0.05, 0.005) var idle_breath_amount := 0.018
@@ -69,41 +69,41 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(1.0, 10.0, 0.1) var max_blink_interval := 5.4
 
 @export_group("Tap Feel")
-@export_range(4.0, 80.0, 1.0) var tap_drag_threshold := 24.0
-@export_range(0.08, 0.8, 0.01) var tap_feedback_duration := 0.28
+@export_range(4.0, 80.0, 1.0) var tap_drag_threshold := 30.0
+@export_range(0.08, 0.8, 0.01) var tap_feedback_duration := 0.26
 
 @export_group("Landing Feel")
-@export_range(0.08, 0.8, 0.01) var landing_feedback_duration := 0.34
-@export_range(0.2, 2.0, 0.05) var landing_mouth_hold_duration := 0.85
+@export_range(0.08, 0.8, 0.01) var landing_feedback_duration := 0.30
+@export_range(0.2, 2.0, 0.05) var landing_mouth_hold_duration := 0.95
 
 @export_group("Drag Feel")
-@export_range(1.0, 40.0, 0.5) var follow_speed := 18.0
+@export_range(1.0, 40.0, 0.5) var follow_speed := 20.0
 @export_range(0.0, 0.4, 0.01) var max_stretch := 0.10
 @export_range(200.0, 3000.0, 50.0) var stretch_speed := 1250.0
-@export_range(0.0, 1.0, 0.05) var pull_stretch_influence := 0.45
+@export_range(0.0, 1.0, 0.05) var pull_stretch_influence := 0.40
 @export_range(80.0, 600.0, 10.0) var pull_stretch_distance := 260.0
-@export_range(0.0, 0.2, 0.01) var max_pull_stretch := 0.08
+@export_range(0.0, 0.2, 0.01) var max_pull_stretch := 0.07
 
 @export_group("Deformation Feel")
 @export_range(20.0, 200.0, 5.0) var deformation_stiffness := 95.0
-@export_range(1.0, 30.0, 0.5) var deformation_damping := 12.0
+@export_range(1.0, 30.0, 0.5) var deformation_damping := 12.5
 
 @export_group("Fluid Body")
 @export_range(0.0, 120.0, 5.0) var body_deformation_strength := 42.0
-@export_range(1.0, 30.0, 0.5) var body_deformation_speed := 12.0
+@export_range(1.0, 30.0, 0.5) var body_deformation_speed := 14.0
 @export_range(40.0, 300.0, 10.0) var grab_deformation_radius := 160.0
 @export_range(0.0, 0.35, 0.01) var body_pose_stretch := 0.16
 @export_range(0.0, 0.35, 0.01) var body_pose_squash := 0.10
-@export_range(0.0, 1.0, 0.05) var release_body_deformation := 0.35
+@export_range(0.0, 1.0, 0.05) var release_body_deformation := 0.30
 @export_range(0.0, 220.0, 5.0) var air_pose_start_distance := 30.0
 @export_range(80.0, 480.0, 10.0) var air_pose_full_distance := 180.0
 
 @export_group("Release Feel")
 @export_range(0.0, 1.0, 0.01) var release_power := 0.18
 @export_range(100.0, 2000.0, 50.0) var max_release_speed := 650.0
-@export_range(200.0, 6000.0, 100.0) var release_deceleration := 3200.0
-@export_range(0.0, 100.0, 5.0) var stop_speed := 30.0
-@export_range(200.0, 5000.0, 100.0) var fall_gravity := 2400.0
+@export_range(200.0, 6000.0, 100.0) var release_deceleration := 3000.0
+@export_range(0.0, 100.0, 5.0) var stop_speed := 35.0
+@export_range(200.0, 5000.0, 100.0) var fall_gravity := 2600.0
 @export_range(200.0, 3000.0, 100.0) var max_fall_speed := 1400.0
 @export_range(0.0, 20.0, 1.0) var ground_snap_distance := 4.0
 
@@ -386,16 +386,23 @@ func _apply_face_feedback(delta: float) -> void:
 
 func _apply_contact_shadow_feedback(delta: float) -> void:
 	var air_weight := _get_air_pose_weight()
-	var fade_weight := pow(air_weight, 1.8)
+	if air_weight <= 0.01:
+		contact_shadow_anchor_global_position = to_global(contact_shadow_rest_position)
+		contact_shadow.global_position = contact_shadow_anchor_global_position
+		contact_shadow.color = contact_shadow_rest_color
+		contact_shadow.scale = contact_shadow_rest_scale
+		return
+	if air_weight < 0.03:
+		contact_shadow.global_position = Vector2(global_position.x, contact_shadow_anchor_global_position.y)
+		contact_shadow.color = contact_shadow_rest_color
+		contact_shadow.scale = contact_shadow_rest_scale
+		return
+
+	var fade_weight := pow(air_weight, 2.2)
 	var shadow_alpha := contact_shadow_rest_color.a * (1.0 - fade_weight)
 	var shadow_scale := contact_shadow_rest_scale.lerp(Vector2(0.82, 0.72), pow(air_weight, 1.35))
 	var blend := clampf(14.0 * delta, 0.0, 1.0)
-	if air_weight <= 0.01:
-		contact_shadow_anchor_global_position = to_global(contact_shadow_rest_position)
-
-	var shadow_global_position := contact_shadow_anchor_global_position
-	if air_weight <= 0.01:
-		shadow_global_position = to_global(contact_shadow_rest_position)
+	var shadow_global_position := Vector2(global_position.x, contact_shadow_anchor_global_position.y)
 	contact_shadow.position = contact_shadow.position.lerp(to_local(shadow_global_position), blend)
 	contact_shadow.color = contact_shadow.color.lerp(
 		Color(
@@ -516,10 +523,14 @@ func _get_release_scale(velocity: Vector2) -> Vector2:
 
 
 func _apply_scale_spring(delta: float) -> void:
+	var should_keep_bottom_anchored := landing_feedback_timer > 0.0 and not is_pressed
+	var bottom_before_scale := _get_body_global_bottom_y() if should_keep_bottom_anchored else 0.0
 	var scale_delta := target_scale - scale
 	scale_velocity += scale_delta * deformation_stiffness * delta
 	scale_velocity *= exp(-deformation_damping * delta)
 	scale += scale_velocity * delta
+	if should_keep_bottom_anchored:
+		global_position.y += bottom_before_scale - _get_body_global_bottom_y()
 
 
 func _apply_body_polygon_deformation(delta: float) -> void:
@@ -730,15 +741,19 @@ func _get_body_bottom_offset_for_polygon(polygon: PackedVector2Array) -> float:
 	return body.position.y + body_bottom * body.scale.y
 
 
+func _get_body_global_bottom_y() -> float:
+	return global_position.y + _get_body_bottom_offset() * scale.y
+
+
 func _release() -> void:
 	if not is_pressed:
 		return
 	var should_trigger_tap := not did_drag_since_press
-	var grounded_range := _get_grounded_global_y_range()
+	var default_grounded_y := _get_grounded_global_y()
 	is_pressed = false
 	release_velocity = release_velocity.limit_length(max_release_speed)
 	fall_velocity = maxf(release_velocity.y * release_power, 0.0)
-	should_return_to_default_ground = global_position.y < grounded_range.x
+	should_return_to_default_ground = global_position.y < default_grounded_y
 	if should_trigger_tap:
 		tap_feedback_timer = tap_feedback_duration
 	else:
