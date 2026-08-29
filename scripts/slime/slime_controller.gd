@@ -289,6 +289,7 @@ func _apply_throw_motion(delta: float) -> void:
 
 	global_position = clamped_position
 	if global_position.y >= default_grounded_y and absf(release_velocity.y) <= settle_speed:
+		release_velocity.x = move_toward(release_velocity.x, 0.0, ground_friction * delta)
 		release_velocity.y = 0.0
 		fall_velocity = 0.0
 		should_return_to_default_ground = false
