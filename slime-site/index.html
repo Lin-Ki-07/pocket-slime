@@ -83,9 +83,264 @@
     .story,
     .trail,
     .caption,
-    .diary,
     .book-rail {
       display: none !important;
+    }
+
+    .conversation {
+      position: absolute;
+      right: clamp(18px, 4vw, 56px);
+      top: 50%;
+      width: min(250px, 22vw);
+      transform: translateY(-42%) translateX(18px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+      z-index: 4;
+    }
+
+    .conversation.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(-42%) translateX(0);
+    }
+
+    .conversation-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 170px;
+      overflow: hidden;
+    }
+
+    .conversation-turn {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: turn-rise 0.48s cubic-bezier(.2,.8,.25,1) both;
+    }
+
+    .conversation-prompt {
+      margin: 14px 0 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+
+    .conversation-options {
+      display: grid;
+      gap: 8px;
+    }
+
+    .conversation-entry {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(63,54,44,0.1);
+      animation: turn-rise 0.55s cubic-bezier(.2,.8,.25,1) both;
+    }
+
+    .conversation-entry[hidden] {
+      display: none;
+    }
+
+    .conversation.complete .conversation-options,
+    .conversation.complete .conversation-prompt {
+      display: none;
+    }
+
+    .conversation.complete .conversation-entry {
+      margin-top: 16px;
+    }
+
+    .entry-link {
+      appearance: none;
+      width: fit-content;
+      max-width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(63,54,44,0.22);
+      padding: 3px 0 4px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .entry-link:hover {
+      color: var(--slime-deep);
+      border-color: var(--slime);
+      transform: translateX(4px);
+    }
+
+    .site-notice {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(360px, calc(100vw - 40px));
+      transform: translate(-50%, -46%);
+      padding: 24px 26px 22px;
+      background: rgba(255,251,244,0.96);
+      border: 1px solid rgba(63,54,44,0.12);
+      box-shadow: 0 24px 70px rgba(90,72,50,0.16);
+      z-index: 40;
+      animation: notice-in 0.35s ease both;
+    }
+
+    .site-notice[hidden] {
+      display: none;
+    }
+
+    .site-notice h2 {
+      margin: 0 0 10px;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.9rem;
+      font-weight: 500;
+    }
+
+    .site-notice p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .notice-close {
+      appearance: none;
+      border: 0;
+      border-bottom: 1px solid rgba(63,54,44,0.24);
+      margin-top: 20px;
+      padding: 2px 0 4px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .notice-close:hover {
+      color: var(--slime-deep);
+      border-color: var(--slime);
+    }
+
+    .diary {
+      width: min(880px, calc(100vw - 48px));
+      margin: 0 auto;
+      padding: 12vh 0 12vh;
+    }
+
+    .diary[hidden] {
+      display: none;
+    }
+
+    .diary h2 {
+      font-size: clamp(2.3rem, 5vw, 4rem);
+      margin-bottom: 10px;
+    }
+
+    .diary-intro {
+      max-width: 34rem;
+      margin-bottom: 54px;
+    }
+
+    .timeline {
+      gap: 42px;
+      padding-left: 34px;
+      margin-left: 5px;
+    }
+
+    .timeline::before {
+      left: 8px;
+    }
+
+    .event {
+      gap: 8px;
+      max-width: 600px;
+    }
+
+    .event::before {
+      left: -32px;
+      top: 7px;
+    }
+
+    .event-head {
+      gap: 12px;
+    }
+
+    .event-date {
+      color: rgba(63,54,44,0.48);
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+    }
+
+    .event p {
+      max-width: 42rem;
+    }
+
+    @keyframes notice-in {
+      0% { opacity: 0; transform: translate(-50%, -42%) scale(0.97); }
+      100% { opacity: 1; transform: translate(-50%, -46%) scale(1); }
+    }
+
+    .question-button {
+      appearance: none;
+      width: fit-content;
+      max-width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(63,54,44,0.22);
+      padding: 3px 0 4px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .question-button:hover {
+      color: var(--slime-deep);
+      border-color: var(--slime);
+      transform: translateX(4px);
+    }
+
+    .question-button:disabled {
+      color: rgba(63,54,44,0.34);
+      border-color: rgba(63,54,44,0.08);
+      cursor: default;
+      transform: none;
+    }
+
+    .chat-bubble {
+      width: fit-content;
+      max-width: 100%;
+      padding: 8px 12px;
+      border-radius: 13px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: rgba(94,168,232,0.12);
+      border: 1px solid rgba(94,168,232,0.24);
+    }
+
+    .chat-bubble.slime-message {
+      align-self: flex-start;
+      background: rgba(255,255,255,0.56);
+      border: 1px solid rgba(63,54,44,0.1);
+    }
+
+    .chat-bubble.hi {
+      margin-bottom: 2px;
+    }
+
+    .chat-bubble + .chat-bubble {
+      animation: bubble-in 0.38s ease both;
     }
 
     .topbar {
@@ -219,42 +474,6 @@
       transform: translateY(76px);
       background: linear-gradient(90deg, transparent 0%, rgba(94,168,232,0.14) 18%, rgba(94,168,232,0.2) 40%, rgba(94,168,232,0.1) 68%, transparent 100%);
       filter: blur(3px);
-    }
-
-    .slime-bubble {
-      position: absolute;
-      left: calc(50% + min(29vw, 145px));
-      top: calc(50% - min(16vw, 104px));
-      transform: translateY(8px) scale(0.94);
-      opacity: 0;
-      background: rgba(255,255,255,0.9);
-      border: 1px solid rgba(63,54,44,0.12);
-      border-radius: 18px 18px 18px 6px;
-      padding: 10px 14px;
-      color: var(--ink);
-      font-size: 0.98rem;
-      box-shadow: var(--shadow);
-      transition: opacity 0.4s ease, transform 0.4s ease;
-      z-index: 3;
-    }
-
-    .slime-bubble::after {
-      content: "";
-      position: absolute;
-      left: -7px;
-      top: 22px;
-      width: 14px;
-      height: 14px;
-      background: rgba(255,255,255,0.9);
-      border-left: 1px solid rgba(63,54,44,0.12);
-      border-bottom: 1px solid rgba(63,54,44,0.12);
-      transform: rotate(45deg);
-      border-bottom-left-radius: 2px;
-    }
-
-    .slime-bubble.show {
-      opacity: 1;
-      transform: translateY(0) scale(1);
     }
 
     .slime-wrap {
@@ -453,113 +672,6 @@
       display: none;
     }
 
-    .diary {
-      margin-top: 40px;
-      padding-top: 18px;
-      border-top: 1px solid var(--line);
-    }
-
-    .diary h2 {
-      font-family: "Cormorant Garamond", serif;
-      font-size: clamp(2rem, 3.5vw, 3rem);
-      font-weight: 500;
-      margin: 0 0 12px;
-    }
-
-    .diary-intro {
-      max-width: 32rem;
-      color: var(--muted);
-      margin: 0 0 28px;
-      line-height: 1.8;
-    }
-
-    .timeline {
-      display: grid;
-      gap: 28px;
-      position: relative;
-      padding-left: 28px;
-      margin-left: 4px;
-    }
-
-    .timeline::before {
-      content: "";
-      position: absolute;
-      left: 7px;
-      top: 6px;
-      bottom: 6px;
-      width: 1px;
-      background: linear-gradient(180deg, rgba(63,54,44,0.3), rgba(63,54,44,0.08));
-    }
-
-    .event {
-      position: relative;
-      display: grid;
-      gap: 10px;
-      max-width: 60ch;
-      padding-bottom: 2px;
-    }
-
-    .event::before {
-      content: "";
-      position: absolute;
-      left: -25px;
-      top: 8px;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--bg);
-      border: 2px solid var(--slime);
-      box-shadow: 0 0 0 5px rgba(94,168,232,0.14);
-    }
-
-    .event-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: baseline;
-    }
-
-    .version {
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-
-    .chapter {
-      font-family: "Cormorant Garamond", serif;
-      font-size: 1.55rem;
-      font-weight: 600;
-    }
-
-    .event p {
-      margin: 0;
-      color: var(--muted);
-      line-height: 1.75;
-    }
-
-    .media {
-      margin-top: 4px;
-      width: min(100%, 540px);
-      aspect-ratio: 16 / 9;
-      border-radius: 18px;
-      border: 1px solid rgba(63,54,44,0.12);
-      background:
-        radial-gradient(circle at 28% 30%, rgba(255,255,255,0.95), transparent 16%),
-        radial-gradient(circle at 75% 30%, rgba(255,255,255,0.45), transparent 18%),
-        linear-gradient(135deg, rgba(94,168,232,0.28), rgba(255,255,255,0.55));
-      position: relative;
-      overflow: hidden;
-      box-shadow: var(--shadow);
-    }
-
-    .media::after {
-      content: "GIF / video / screenshot";
-      position: absolute;
-      left: 18px;
-      bottom: 16px;
-      font-size: 0.85rem;
-      color: rgba(63,54,44,0.62);
-    }
-
     .footer {
       margin-top: 36px;
       padding-top: 20px;
@@ -617,6 +729,16 @@
       58%  { transform: translateX(-50%) translateY(-13px) scale(0.94, 1.07); }
       82%  { transform: translateX(-50%) translateY(2px) scale(1.04, 0.97); }
       100% { transform: translateX(-50%) translateY(0) scale(1, 1); }
+    }
+
+    @keyframes bubble-in {
+      0% { opacity: 0; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes turn-rise {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
     @keyframes arrive {
@@ -693,6 +815,35 @@
         width: min(58vw, 260px);
       }
 
+      .conversation {
+        right: 50%;
+        top: auto;
+        bottom: 5vh;
+        width: min(84vw, 330px);
+        transform: translateX(50%) translateY(18px);
+      }
+
+      .conversation.show {
+        transform: translateX(50%) translateY(0);
+      }
+
+      .slime-reply-bubble {
+        left: auto;
+        top: auto;
+      }
+
+      .conversation {
+        right: 50%;
+        top: auto;
+        bottom: 5vh;
+        width: min(84vw, 330px);
+        transform: translateX(50%) translateY(18px);
+      }
+
+      .conversation.show {
+        transform: translateX(50%) translateY(0);
+      }
+
       .footer {
         flex-direction: column;
         align-items: flex-start;
@@ -731,13 +882,28 @@
 
         <div class="slime-stage" id="hero">
           <div class="trail"></div>
-          <div class="slime-bubble" id="slime-bubble">你好</div>
           <div class="arrival-text" id="arrival-text">Once upon a time, Slime came to you.</div>
           <div class="slime-wrap">
             <div class="slime-shadow"></div>
             <img class="slime-image" src="assets/slime.svg" alt="Slime" />
             <div class="caption" id="caption-text">It pauses for a moment, then looks at you.</div>
           </div>
+          <aside class="conversation" id="conversation" aria-label="Slime conversation">
+            <div class="conversation-thread" id="conversation-thread">
+              <div class="chat-bubble slime-message hi" id="slime-bubble">Hi</div>
+            </div>
+            <p class="conversation-prompt" id="conversation-prompt">你想问问它什么？</p>
+            <div class="conversation-options" id="conversation-options" aria-live="polite">
+              <button class="question-button" type="button" data-question="who">你是谁？</button>
+              <button class="question-button" type="button" data-question="where">你从哪里来？</button>
+              <button class="question-button" type="button" data-question="speak">你会说话吗？</button>
+            </div>
+            <div class="conversation-entry" id="conversation-entry" hidden>
+              <button class="entry-link" type="button" data-entry="download">让它住进你的世界</button>
+              <button class="entry-link" type="button" data-entry="diary">翻开成长的记录</button>
+              <button class="entry-link" type="button" data-entry="support">支持它的成长</button>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -748,31 +914,62 @@
         </p>
 
         <div class="timeline">
-          <article class="event">
+          <article class="event" data-version="0.2">
             <div class="event-head">
-              <span class="version">V0.01</span>
-              <span class="chapter">The Beginning</span>
+              <span class="version">demo v0.2</span>
+              <span class="chapter" id="chapter-0.2">从屏幕里蹦出来</span>
             </div>
-            <p id="event-1">Slime opened its eyes.</p>
-            <div class="media" aria-hidden="true"></div>
+            <span class="event-date" id="date-0.2">2026.08.29</span>
+            <p id="event-0.2">它学会了被甩出去，也学会了落回地面时软软地弹一下。</p>
           </article>
 
-          <article class="event">
+          <article class="event" data-version="0.1.7">
             <div class="event-head">
-              <span class="version">V0.10</span>
-              <span class="chapter" id="chapter-2">First Movement</span>
+              <span class="version">demo v0.1.7</span>
+              <span class="chapter" id="chapter-0.1.7">越来越像个小家伙</span>
             </div>
-            <p id="event-2">Slime learned how to move.</p>
-            <div class="media" aria-hidden="true"></div>
+            <span class="event-date" id="date-0.1.7">2026.08.29</span>
+            <p id="event-0.1.7">这一页没有新动作，只有一次回头看看：原来它已经走了这么远。</p>
           </article>
 
-          <article class="event">
+          <article class="event" data-version="0.1.6">
             <div class="event-head">
-              <span class="version">V0.16</span>
-              <span class="chapter" id="chapter-3">Squeeze & Stretch</span>
+              <span class="version">demo v0.1.6</span>
+              <span class="chapter" id="chapter-0.1.6">在手机里站稳</span>
             </div>
-            <p id="event-3">Slime learned how to stretch, squeeze, and fall softly.</p>
-            <div class="media" aria-hidden="true"></div>
+            <span class="event-date" id="date-0.1.6">2026.08.29</span>
+            <p id="event-0.1.6">它开始学着适应手机的触摸，落地更稳，移动时也更跟手了一点。</p>
+          </article>
+
+          <article class="event" data-version="0.1.5">
+            <div class="event-head"><span class="version">demo v0.1.5</span><span class="chapter" id="chapter-0.1.5">它有了一个房间</span></div>
+            <span class="event-date" id="date-0.1.5">2026.08.28</span>
+            <p id="event-0.1.5">它不再漂在空白里，终于有了一点房间的影子，可以安安静静地待着。</p>
+          </article>
+          <article class="event" data-version="0.1.4">
+            <div class="event-head"><span class="version">demo v0.1.4</span><span class="chapter" id="chapter-0.1.4">学会软软落地</span></div>
+            <span class="event-date" id="date-0.1.4">2026.08.28</span>
+            <p id="event-0.1.4">它发现地面并不可怕，摔下来时压扁一下，再慢慢把自己弹回来。</p>
+          </article>
+          <article class="event" data-version="0.1.3">
+            <div class="event-head"><span class="version">demo v0.1.3</span><span class="chapter" id="chapter-0.1.3">会呼吸，也会眨眼</span></div>
+            <span class="event-date" id="date-0.1.3">2026.08.28</span>
+            <p id="event-0.1.3">没人碰它的时候，它会轻轻呼吸，偶尔眨一下眼睛，像是在等你发现。</p>
+          </article>
+          <article class="event" data-version="0.1.2">
+            <div class="event-head"><span class="version">demo v0.1.2</span><span class="chapter" id="chapter-0.1.2">被按住的时候</span></div>
+            <span class="event-date" id="date-0.1.2">2026.08.28</span>
+            <p id="event-0.1.2">它学会了回应更长一点的触碰：被按住时会变亮，也会软软地坚持住。</p>
+          </article>
+          <article class="event" data-version="0.1.1">
+            <div class="event-head"><span class="version">demo v0.1.1</span><span class="chapter" id="chapter-0.1.1">第一次被碰到</span></div>
+            <span class="event-date" id="date-0.1.1">2026.08.28</span>
+            <p id="event-0.1.1">它终于知道，原来有人会戳它。于是它轻轻弹了一下，算是打招呼。</p>
+          </article>
+          <article class="event" data-version="0.1.0">
+            <div class="event-head"><span class="version">demo v0.1.0</span><span class="chapter" id="chapter-0.1.0">故事从这里开始</span></div>
+            <span class="event-date" id="date-0.1.0">2026.08.28</span>
+            <p id="event-0.1.0">最早的它还只会被拖着走，再在松手以后软软地回到自己的位置。</p>
           </article>
         </div>
 
@@ -785,6 +982,12 @@
         </div>
       </section>
     </main>
+
+    <div class="site-notice" id="site-notice" role="dialog" aria-modal="true" aria-labelledby="notice-title" hidden>
+      <h2 id="notice-title">还在准备中</h2>
+      <p id="notice-text">它还没有准备好住进你的世界，不过它正在一点点长大。</p>
+      <button class="notice-close" id="notice-close" type="button">知道了</button>
+    </div>
   </div>
 
   <script>
@@ -796,14 +999,43 @@
         encounter: "你遇到一只史莱姆",
         introBubble: "Hi",
         responseBubble: "你好呀",
+        conversationPrompt: "你想问问它什么？",
+        questions: {
+          who: "你是谁？",
+          where: "你从哪里来？",
+          speak: "你会说话吗？"
+        },
+        replies: {
+          who: "我是刚刚来到这里的史莱姆。",
+          where: "我从很远很远的地方蹦跶过来。",
+          speak: "会一点点。Hi。"
+        },
+        entries: {
+          download: "让它住进你的世界",
+          diary: "翻开成长的记录",
+          support: "支持它的成长"
+        },
+        downloadNoticeTitle: "它还在长大",
+        downloadNotice: "它还没有准备好住进你的世界。不过等它学会更多事情，你会是最早知道的人之一。",
+        supportNoticeTitle: "谢谢你愿意等它",
+        supportNotice: "支持入口还在准备中。现在最好的支持，就是陪它在这里多待一会儿。",
+        noticeClose: "知道了",
+        diaryEvents: {
+          "0.2": { chapter: "从屏幕里蹦出来", date: "2026.08.29", text: "它学会了被甩出去，也学会了落回地面时软软地弹一下。" },
+          "0.1.7": { chapter: "越来越像个小家伙", date: "2026.08.29", text: "这一页没有新动作，只有一次回头看看：原来它已经走了这么远。" },
+          "0.1.6": { chapter: "在手机里站稳", date: "2026.08.29", text: "它开始学着适应手机的触摸，落地更稳，移动时也更跟手了一点。" },
+          "0.1.5": { chapter: "它有了一个房间", date: "2026.08.28", text: "它不再漂在空白里，终于有了一点房间的影子，可以安安静静地待着。" },
+          "0.1.4": { chapter: "学会软软落地", date: "2026.08.28", text: "它发现地面并不可怕，摔下来时压扁一下，再慢慢把自己弹回来。" },
+          "0.1.3": { chapter: "会呼吸，也会眨眼", date: "2026.08.28", text: "没人碰它的时候，它会轻轻呼吸，偶尔眨一下眼睛，像是在等你发现。" },
+          "0.1.2": { chapter: "被按住的时候", date: "2026.08.28", text: "它学会了回应更长一点的触碰：被按住时会变亮，也会软软地坚持住。" },
+          "0.1.1": { chapter: "第一次被碰到", date: "2026.08.28", text: "它终于知道，原来有人会戳它。于是它轻轻弹了一下，算是打招呼。" },
+          "0.1.0": { chapter: "故事从这里开始", date: "2026.08.28", text: "最早的它还只会被拖着走，再在松手以后软软地回到自己的位置。" }
+        },
         lede: "一只小小的生命正慢慢靠近，像一本安静童话书的第一页。",
         note: "它还在成长中。",
         caption: "它停了一下，然后轻轻看着你。",
         diaryTitle: "成长日记",
-        diaryIntro: "记录 Slime 一点点变化的安静时间轴。",
-        event1: "Slime 睁开了眼睛。",
-        event2: "Slime 学会了移动。",
-        event3: "Slime 学会了拉伸、挤压和柔软地落下。",
+        diaryIntro: "从最近的一次变化往回翻，看看它是怎样一点点学会成为自己的。",
         footer: "Slime 仍在成长。",
         home: "首页",
         diary: "日记",
@@ -817,14 +1049,43 @@
         encounter: "You met a Slime",
         introBubble: "Hi",
         responseBubble: "Hello!",
+        conversationPrompt: "What would you like to ask?",
+        questions: {
+          who: "Who are you?",
+          where: "Where did you come from?",
+          speak: "Can you talk?"
+        },
+        replies: {
+          who: "I am a Slime who just arrived here.",
+          where: "I bounced here from a very faraway place.",
+          speak: "A little bit. Hi."
+        },
+        entries: {
+          download: "Let it live in your world",
+          diary: "Open its growing record",
+          support: "Support its growth"
+        },
+        downloadNoticeTitle: "It is still growing",
+        downloadNotice: "It is not quite ready to live in your world yet. When it learns a little more, you will be among the first to know.",
+        supportNoticeTitle: "Thank you for waiting",
+        supportNotice: "The support page is still being prepared. For now, staying here with Slime for a little while is already enough.",
+        noticeClose: "Got it",
+        diaryEvents: {
+          "0.2": { chapter: "Bounced out of the screen", date: "2026.08.29", text: "It learned to be tossed, and to land with one soft little bounce." },
+          "0.1.7": { chapter: "A little more like itself", date: "2026.08.29", text: "No new trick this time, just a glance backward at how far it had already come." },
+          "0.1.6": { chapter: "Finding its feet", date: "2026.08.29", text: "It began to understand phone touches, land more steadily, and follow a little more closely." },
+          "0.1.5": { chapter: "A room of its own", date: "2026.08.28", text: "It was no longer floating in the blank. It finally had a small room to quietly stay in." },
+          "0.1.4": { chapter: "Learning to land softly", date: "2026.08.28", text: "It discovered that the ground was kind: squash down, then slowly spring back." },
+          "0.1.3": { chapter: "Breathing and blinking", date: "2026.08.28", text: "When nobody touched it, it breathed softly and blinked now and then, waiting to be noticed." },
+          "0.1.2": { chapter: "When held", date: "2026.08.28", text: "It learned to answer a longer touch: brightening a little and staying soft beneath it." },
+          "0.1.1": { chapter: "The first little poke", date: "2026.08.28", text: "It learned that someone might poke it. So it gave a tiny bounce as a hello." },
+          "0.1.0": { chapter: "Where the story began", date: "2026.08.28", text: "At first, it only knew how to be dragged around, then softly return when released." }
+        },
         lede: "A small life is coming closer, softly and slowly, like the first page of a quiet picture book.",
         note: "It is still growing.",
         caption: "It pauses for a moment, then looks at you.",
         diaryTitle: "Diary",
-        diaryIntro: "A quiet timeline of how Slime keeps changing, version by version.",
-        event1: "Slime opened its eyes.",
-        event2: "Slime learned how to move.",
-        event3: "Slime learned how to stretch, squeeze, and fall softly.",
+        diaryIntro: "Turn backward from its newest change and see how it slowly learned to become itself.",
         footer: "Slime is still growing.",
         home: "Home",
         diary: "Diary",
@@ -840,7 +1101,17 @@
     const eyebrow = document.querySelector(".eyebrow");
     const homePage = document.getElementById("home-page");
     const diaryPage = document.getElementById("diary-page");
+    const conversation = document.getElementById("conversation");
+    const conversationThread = document.getElementById("conversation-thread");
     const slimeBubble = document.getElementById("slime-bubble");
+    const conversationPrompt = document.getElementById("conversation-prompt");
+    const conversationOptions = document.getElementById("conversation-options");
+    const conversationEntry = document.getElementById("conversation-entry");
+    const entryButtons = conversationEntry.querySelectorAll(".entry-link");
+    const siteNotice = document.getElementById("site-notice");
+    const noticeTitle = document.getElementById("notice-title");
+    const noticeText = document.getElementById("notice-text");
+    const noticeClose = document.getElementById("notice-close");
     const meetingTitle = document.getElementById("main-title");
     const lede = document.getElementById("main-lede");
     const noteText = document.getElementById("note-text");
@@ -848,9 +1119,7 @@
     const captionText = document.getElementById("caption-text");
     const diaryTitle = document.getElementById("diary-title");
     const diaryIntro = document.getElementById("diary-intro");
-    const event1 = document.getElementById("event-1");
-    const event2 = document.getElementById("event-2");
-    const event3 = document.getElementById("event-3");
+    const diaryEvents = document.querySelectorAll(".event[data-version]");
     const footerLine = document.getElementById("footer-line");
     const footerHome = document.getElementById("footer-home");
     const footerDiary = document.getElementById("footer-diary");
@@ -861,6 +1130,7 @@
     const savedLang = localStorage.getItem("slime-site-lang");
     let currentLang = savedLang === "en" ? "en" : "zh";
     let introDone = false;
+    const answeredQuestions = new Set();
 
     function applyLang(lang) {
       currentLang = lang;
@@ -883,11 +1153,21 @@
       arrivalText.textContent = t.title;
       captionText.textContent = t.caption;
       slimeBubble.textContent = t.introBubble;
+      conversationPrompt.textContent = t.conversationPrompt;
+      conversationOptions.querySelectorAll(".question-button").forEach((button) => {
+        button.textContent = t.questions[button.dataset.question];
+      });
+      entryButtons.forEach((button) => {
+        button.textContent = t.entries[button.dataset.entry];
+      });
+      diaryEvents.forEach((event) => {
+        const data = t.diaryEvents[event.dataset.version];
+        event.querySelector(".chapter").textContent = data.chapter;
+        event.querySelector(".event-date").textContent = data.date;
+        event.querySelector("p").textContent = data.text;
+      });
       diaryTitle.textContent = t.diaryTitle;
       diaryIntro.textContent = t.diaryIntro;
-      event1.textContent = t.event1;
-      event2.textContent = t.event2;
-      event3.textContent = t.event3;
       footerLine.textContent = t.footer;
       footerHome.textContent = t.home;
       footerDiary.textContent = t.diary;
@@ -906,6 +1186,7 @@
         const isDiary = page === "diary";
         homePage.hidden = isDiary;
         diaryPage.hidden = !isDiary;
+        introTitle.style.opacity = isDiary ? "0" : "1";
         window.scrollTo(0, 0);
       }, 410);
       setTimeout(() => document.body.classList.remove("turning"), 980);
@@ -935,11 +1216,77 @@
       slimeWrap.classList.remove("react");
       void slimeWrap.offsetWidth;
       slimeWrap.classList.add("react");
-      slimeBubble.textContent = copy[currentLang].responseBubble;
-      setTimeout(() => {
-        slimeBubble.textContent = copy[currentLang].introBubble;
-      }, 1600);
     }
+
+    function askSlime(questionKey, button) {
+      if (!slimeWrap.classList.contains("ready") || button.disabled) return;
+      const t = copy[currentLang];
+      button.disabled = true;
+      answeredQuestions.add(questionKey);
+      const currentTurn = document.createElement("div");
+      currentTurn.className = "conversation-turn";
+
+      const questionBubble = document.createElement("div");
+      questionBubble.className = "chat-bubble user";
+      questionBubble.textContent = t.questions[questionKey];
+      currentTurn.appendChild(questionBubble);
+      conversationThread.replaceChildren(slimeBubble, currentTurn);
+
+      setTimeout(() => {
+        const answerBubble = document.createElement("div");
+        answerBubble.className = "chat-bubble slime-message";
+        answerBubble.textContent = t.replies[questionKey];
+        currentTurn.appendChild(answerBubble);
+        slimeWrap.classList.remove("react");
+        void slimeWrap.offsetWidth;
+        slimeWrap.classList.add("react");
+        if (answeredQuestions.size === conversationOptions.querySelectorAll(".question-button").length) {
+          setTimeout(showConversationEntries, 700);
+        }
+      }, 520);
+    }
+
+    function showConversationEntries() {
+      conversation.classList.add("complete");
+      conversationEntry.hidden = false;
+    }
+
+    function showNotice(kind) {
+      const t = copy[currentLang];
+      const isSupport = kind === "support";
+      noticeTitle.textContent = isSupport ? t.supportNoticeTitle : t.downloadNoticeTitle;
+      noticeText.textContent = isSupport ? t.supportNotice : t.downloadNotice;
+      noticeClose.textContent = t.noticeClose;
+      siteNotice.hidden = false;
+      noticeClose.focus();
+    }
+
+    function closeNotice() {
+      siteNotice.hidden = true;
+    }
+
+    entryButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const entry = button.dataset.entry;
+        if (entry === "diary") {
+          turnTo("diary");
+          return;
+        }
+        showNotice(entry);
+      });
+    });
+
+    noticeClose.addEventListener("click", closeNotice);
+    siteNotice.addEventListener("click", (event) => {
+      if (event.target === siteNotice) closeNotice();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !siteNotice.hidden) closeNotice();
+    });
+
+    conversationOptions.querySelectorAll(".question-button").forEach((button) => {
+      button.addEventListener("click", () => askSlime(button.dataset.question, button));
+    });
 
     slimeWrap.addEventListener("click", reactToSlime);
     slimeWrap.addEventListener("keydown", (event) => {
@@ -969,7 +1316,14 @@
       introDone = false;
       homePage.hidden = true;
       diaryPage.hidden = true;
-      slimeBubble.classList.remove("show");
+      conversation.classList.remove("show");
+      conversation.classList.remove("complete");
+      conversationEntry.hidden = true;
+      conversationThread.replaceChildren(slimeBubble);
+      answeredQuestions.clear();
+      conversationOptions.querySelectorAll(".question-button").forEach((button) => {
+        button.disabled = false;
+      });
       slimeWrap.classList.remove("ready", "react");
       slimeWrap.setAttribute("tabindex", "-1");
       introTitle.style.opacity = "1";
@@ -988,9 +1342,9 @@
             typeText(introTitle, t.encounter, 150, () => {
               introDone = true;
               setTimeout(() => {
-                slimeBubble.classList.add("show");
                 slimeWrap.classList.add("ready");
                 slimeWrap.setAttribute("tabindex", "0");
+                setTimeout(() => conversation.classList.add("show"), 420);
               }, 650);
             });
           }, 4750);
