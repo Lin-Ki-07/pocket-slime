@@ -132,17 +132,40 @@
       gap: 8px;
     }
 
-    .conversation-entry {
-      display: grid;
-      gap: 0;
-      margin-top: 16px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(63,54,44,0.1);
-      animation: turn-rise 0.55s cubic-bezier(.2,.8,.25,1) both;
+    .story-choices {
+      position: absolute;
+      left: clamp(42px, 7vw, 104px);
+      top: 50%;
+      width: min(390px, 31vw);
+      transform: translateY(-36%);
+      z-index: 4;
+      animation: choices-fade 0.55s ease both;
     }
 
-    .conversation-entry[hidden] {
+    .story-choices[hidden] {
       display: none;
+    }
+
+    .choices-kicker,
+    .diary-kicker {
+      margin-bottom: 8px;
+      color: rgba(63,54,44,0.46);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .choices-title {
+      margin: 0 0 22px;
+      font-family: "Cormorant Garamond", "Noto Sans SC", serif;
+      font-size: clamp(1.8rem, 2.6vw, 2.7rem);
+      font-weight: 500;
+      line-height: 1.12;
+    }
+
+    .choices-list {
+      display: grid;
+      border-top: 1px solid rgba(63,54,44,0.12);
     }
 
     .conversation.complete .conversation-options,
@@ -150,25 +173,21 @@
       display: none;
     }
 
-    .conversation.complete .conversation-entry {
-      margin-top: 16px;
-    }
-
     .entry-link {
       appearance: none;
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr) 16px;
+      grid-template-columns: 32px minmax(0, 1fr) 18px;
       align-items: baseline;
       column-gap: 8px;
       width: 100%;
       max-width: 100%;
       border: 0;
       border-bottom: 1px solid rgba(63,54,44,0.1);
-      padding: 10px 0 11px;
+      padding: 15px 0 16px;
       background: transparent;
       color: var(--ink);
       font: inherit;
-      font-size: 0.94rem;
+      font-size: clamp(1rem, 1.25vw, 1.2rem);
       line-height: 1.5;
       text-align: left;
       cursor: pointer;
@@ -205,6 +224,37 @@
     }
 
     .entry-link:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 4px;
+    }
+
+    .feedback-link {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      margin-top: 18px;
+      padding: 4px 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .feedback-link::after {
+      content: "\2192";
+      color: rgba(63,54,44,0.34);
+    }
+
+    .feedback-link:hover {
+      color: var(--slime-deep);
+      transform: translateX(3px);
+    }
+
+    .feedback-link:focus-visible {
       outline: 2px solid rgba(74, 178, 239, 0.42);
       outline-offset: 4px;
     }
@@ -258,7 +308,7 @@
     }
 
     .diary {
-      width: min(880px, calc(100vw - 48px));
+      width: min(980px, calc(100vw - 56px));
       margin: 0 auto;
       padding: 12vh 0 12vh;
     }
@@ -269,7 +319,8 @@
 
     .diary h2 {
       font-size: clamp(2.3rem, 5vw, 4rem);
-      margin-bottom: 10px;
+      margin: 0 0 10px;
+      font-weight: 500;
     }
 
     .diary-intro {
@@ -278,37 +329,81 @@
     }
 
     .timeline {
-      gap: 42px;
-      padding-left: 34px;
-      margin-left: 5px;
+      position: relative;
+      display: grid;
+      gap: 0;
+      margin-top: 12px;
     }
 
     .timeline::before {
-      left: 8px;
+      content: "";
+      position: absolute;
+      left: 171px;
+      top: 12px;
+      bottom: 14px;
+      width: 1px;
+      background: linear-gradient(180deg, rgba(94,168,232,0.46), rgba(63,54,44,0.16) 24%, rgba(63,54,44,0.1) 86%, transparent);
     }
 
     .event {
-      gap: 8px;
-      max-width: 600px;
+      position: relative;
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      column-gap: 72px;
+      row-gap: 6px;
+      padding: 0 0 48px;
     }
 
     .event::before {
-      left: -32px;
-      top: 7px;
+      content: "";
+      position: absolute;
+      left: 165px;
+      top: 8px;
+      width: 13px;
+      height: 13px;
+      border: 3px solid var(--bg);
+      border-radius: 50%;
+      background: rgba(94,168,232,0.75);
+      box-shadow: 0 0 0 1px rgba(94,168,232,0.24), 0 0 0 7px rgba(94,168,232,0.08);
     }
 
     .event-head {
-      gap: 12px;
+      display: contents;
+    }
+
+    .version {
+      grid-column: 1;
+      grid-row: 1;
+      color: var(--ink);
+      font-family: "Cormorant Garamond", "Noto Sans SC", serif;
+      font-size: 1.08rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chapter {
+      grid-column: 2;
+      grid-row: 1;
+      font-family: "Cormorant Garamond", "Noto Sans SC", serif;
+      font-size: clamp(1.35rem, 2vw, 1.75rem);
+      font-weight: 500;
+      line-height: 1.2;
     }
 
     .event-date {
+      grid-column: 1;
+      grid-row: 2;
       color: rgba(63,54,44,0.48);
       font-size: 0.8rem;
       letter-spacing: 0.06em;
     }
 
     .event p {
-      max-width: 42rem;
+      grid-column: 2;
+      grid-row: 2;
+      max-width: 39rem;
+      margin: 5px 0 0;
+      color: var(--muted);
+      line-height: 1.8;
     }
 
     @keyframes notice-in {
@@ -781,6 +876,11 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes choices-fade {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
     @keyframes arrive {
       0%   { transform: translateX(-62vw) scale(0.2); opacity: 0; }
       10%  { opacity: 1; }
@@ -835,6 +935,21 @@
         width: min(240px, 27vw);
       }
 
+      .story-choices {
+        left: 28px;
+        width: min(300px, 31vw);
+      }
+
+      .entry-link {
+        grid-template-columns: 26px minmax(0, 1fr) 16px;
+        column-gap: 6px;
+        font-size: 0.96rem;
+      }
+
+      .slime-wrap {
+        width: min(32vw, 280px);
+      }
+
       .story {
         padding-left: 0;
       }
@@ -866,6 +981,10 @@
         width: min(58vw, 260px);
       }
 
+      .slime-stage.conversation-complete {
+        min-height: 1060px;
+      }
+
       .conversation {
         left: auto;
         right: 50%;
@@ -877,6 +996,78 @@
 
       .conversation.show {
         transform: translateX(50%) translateY(0);
+      }
+
+      .conversation.complete {
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      .story-choices {
+        left: 50%;
+        top: auto;
+        bottom: 5vh;
+        width: min(86vw, 390px);
+        transform: translateX(-50%);
+      }
+
+      .choices-title {
+        margin-bottom: 16px;
+        font-size: 2rem;
+      }
+
+      .entry-link {
+        padding: 13px 0 14px;
+        font-size: 1rem;
+      }
+
+      .diary {
+        width: min(100% - 36px, 620px);
+        padding-top: 10vh;
+      }
+
+      .diary-intro {
+        margin-bottom: 42px;
+      }
+
+      .timeline {
+        padding-left: 34px;
+      }
+
+      .timeline::before {
+        left: 6px;
+      }
+
+      .event {
+        display: block;
+        padding: 0 0 40px;
+      }
+
+      .event::before {
+        left: -34px;
+        top: 7px;
+      }
+
+      .event-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px 12px;
+        flex-wrap: wrap;
+      }
+
+      .version,
+      .chapter,
+      .event-date,
+      .event p {
+        display: block;
+      }
+
+      .event-date {
+        margin-top: 5px;
+      }
+
+      .event p {
+        margin-top: 13px;
       }
 
       .footer {
@@ -933,16 +1124,22 @@
               <button class="question-button" type="button" data-question="where">你从哪里来？</button>
               <button class="question-button" type="button" data-question="speak">你会说话吗？</button>
             </div>
-            <div class="conversation-entry" id="conversation-entry" hidden>
+          </aside>
+          <nav class="story-choices" id="conversation-entry" aria-labelledby="choices-title" hidden>
+            <div class="choices-kicker" id="choices-kicker">接下来</div>
+            <h2 class="choices-title" id="choices-title">故事才刚刚开始</h2>
+            <div class="choices-list">
               <button class="entry-link" type="button" data-entry="download"><span class="entry-index">01</span><span class="entry-label">让它住进你的世界</span></button>
               <button class="entry-link" type="button" data-entry="diary"><span class="entry-index">02</span><span class="entry-label">翻开成长的记录</span></button>
               <button class="entry-link" type="button" data-entry="support"><span class="entry-index">03</span><span class="entry-label">支持它的成长</span></button>
             </div>
-          </aside>
+            <button class="feedback-link" id="feedback-link" type="button">给正在孵化的它留句话</button>
+          </nav>
         </div>
       </section>
 
       <section class="diary page" id="diary-page" aria-label="Diary timeline" hidden>
+        <div class="diary-kicker" id="diary-kicker">Slime 的成长记录</div>
         <h2 id="diary-title">Diary</h2>
         <p class="diary-intro" id="diary-intro">
           A quiet timeline of how Slime keeps changing, version by version.
@@ -1050,6 +1247,12 @@
           diary: "翻开成长的记录",
           support: "支持它的成长"
         },
+        choicesKicker: "接下来",
+        choicesTitle: "故事才刚刚开始",
+        feedback: "给正在孵化的它留句话",
+        feedbackNoticeTitle: "留下一点想法",
+        feedbackNotice: "留言入口还在准备中。之后这里会连接一个只有创作者能看到的私人信箱，不会变成公开社区。",
+        diaryKicker: "Slime 的成长记录",
         downloadNoticeTitle: "它还在长大",
         downloadNotice: "它还没有准备好住进你的世界。不过等它学会更多事情，你会是最早知道的人之一。",
         supportNoticeTitle: "谢谢你愿意等它",
@@ -1100,6 +1303,12 @@
           diary: "Open its growing record",
           support: "Support its growth"
         },
+        choicesKicker: "What comes next",
+        choicesTitle: "The story has only just begun",
+        feedback: "Leave a note for the Slime still hatching",
+        feedbackNoticeTitle: "Leave a small thought",
+        feedbackNotice: "The feedback link is still being prepared. It will lead to a private inbox for the creator, not a public community.",
+        diaryKicker: "Slime's growing record",
         downloadNoticeTitle: "It is still growing",
         downloadNotice: "It is not quite ready to live in your world yet. When it learns a little more, you will be among the first to know.",
         supportNoticeTitle: "Thank you for waiting",
@@ -1143,6 +1352,9 @@
     const conversationOptions = document.getElementById("conversation-options");
     const conversationEntry = document.getElementById("conversation-entry");
     const entryButtons = conversationEntry.querySelectorAll(".entry-link");
+    const choicesKicker = document.getElementById("choices-kicker");
+    const choicesTitle = document.getElementById("choices-title");
+    const feedbackLink = document.getElementById("feedback-link");
     const siteNotice = document.getElementById("site-notice");
     const noticeTitle = document.getElementById("notice-title");
     const noticeText = document.getElementById("notice-text");
@@ -1153,6 +1365,7 @@
     const arrivalText = document.getElementById("arrival-text");
     const captionText = document.getElementById("caption-text");
     const diaryTitle = document.getElementById("diary-title");
+    const diaryKicker = document.getElementById("diary-kicker");
     const diaryIntro = document.getElementById("diary-intro");
     const diaryEvents = document.querySelectorAll(".event[data-version]");
     const footerLine = document.getElementById("footer-line");
@@ -1195,6 +1408,10 @@
       entryButtons.forEach((button) => {
         button.querySelector(".entry-label").textContent = t.entries[button.dataset.entry];
       });
+      choicesKicker.textContent = t.choicesKicker;
+      choicesTitle.textContent = t.choicesTitle;
+      feedbackLink.textContent = t.feedback;
+      diaryKicker.textContent = t.diaryKicker;
       diaryEvents.forEach((event) => {
         const data = t.diaryEvents[event.dataset.version];
         event.querySelector(".chapter").textContent = data.chapter;
@@ -1283,14 +1500,16 @@
 
     function showConversationEntries() {
       conversation.classList.add("complete");
+      document.getElementById("hero").classList.add("conversation-complete");
       conversationEntry.hidden = false;
     }
 
     function showNotice(kind) {
       const t = copy[currentLang];
       const isSupport = kind === "support";
-      noticeTitle.textContent = isSupport ? t.supportNoticeTitle : t.downloadNoticeTitle;
-      noticeText.textContent = isSupport ? t.supportNotice : t.downloadNotice;
+      const isFeedback = kind === "feedback";
+      noticeTitle.textContent = isFeedback ? t.feedbackNoticeTitle : (isSupport ? t.supportNoticeTitle : t.downloadNoticeTitle);
+      noticeText.textContent = isFeedback ? t.feedbackNotice : (isSupport ? t.supportNotice : t.downloadNotice);
       noticeClose.textContent = t.noticeClose;
       siteNotice.hidden = false;
       noticeClose.focus();
@@ -1310,6 +1529,8 @@
         showNotice(entry);
       });
     });
+
+    feedbackLink.addEventListener("click", () => showNotice("feedback"));
 
     noticeClose.addEventListener("click", closeNotice);
     siteNotice.addEventListener("click", (event) => {
@@ -1353,6 +1574,7 @@
       diaryPage.hidden = true;
       conversation.classList.remove("show");
       conversation.classList.remove("complete");
+      document.getElementById("hero").classList.remove("conversation-complete");
       conversationEntry.hidden = true;
       conversationThread.replaceChildren(slimeBubble);
       answeredQuestions.clear();
