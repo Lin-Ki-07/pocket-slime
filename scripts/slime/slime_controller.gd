@@ -69,7 +69,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(1.0, 10.0, 0.1) var max_blink_interval := 5.4
 
 @export_group("Tap Feel")
-@export_range(4.0, 80.0, 1.0) var tap_drag_threshold := 24.0
+@export_range(4.0, 80.0, 1.0) var tap_drag_threshold := 30.0
 @export_range(0.08, 0.8, 0.01) var tap_feedback_duration := 0.28
 
 @export_group("Landing Feel")
