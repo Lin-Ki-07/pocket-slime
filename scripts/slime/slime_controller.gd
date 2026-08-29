@@ -107,6 +107,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(200.0, 3000.0, 100.0) var max_fall_speed := 1400.0
 @export_range(0.0, 20.0, 1.0) var ground_snap_distance := 4.0
 @export_range(0.0, 1.0, 0.01) var ground_bounce := 0.42
+@export_range(0.0, 1.0, 0.01) var wall_bounce := 0.28
 @export_range(0.0, 2000.0, 25.0) var ground_friction := 1550.0
 @export_range(0.0, 2000.0, 25.0) var air_drag := 220.0
 @export_range(20.0, 500.0, 5.0) var min_bounce_speed := 180.0
@@ -255,7 +256,10 @@ func _apply_throw_motion(delta: float) -> void:
 	var clamped_position := _clamp_to_play_area(next_position)
 
 	if not is_equal_approx(clamped_position.x, next_position.x):
-		release_velocity.x = -release_velocity.x * 0.28
+		var wall_impact_speed := absf(release_velocity.x)
+		release_velocity.x = -release_velocity.x * wall_bounce
+		if wall_impact_speed >= min_bounce_speed:
+			_trigger_landing_feedback()
 		clamped_position.x = next_position.x
 		clamped_position = _clamp_to_play_area(clamped_position)
 
