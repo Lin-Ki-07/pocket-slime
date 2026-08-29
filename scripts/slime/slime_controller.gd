@@ -90,7 +90,7 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Fluid Body")
 @export_range(0.0, 120.0, 5.0) var body_deformation_strength := 42.0
-@export_range(1.0, 30.0, 0.5) var body_deformation_speed := 13.5
+@export_range(1.0, 30.0, 0.5) var body_deformation_speed := 14.0
 @export_range(40.0, 300.0, 10.0) var grab_deformation_radius := 160.0
 @export_range(0.0, 0.35, 0.01) var body_pose_stretch := 0.16
 @export_range(0.0, 0.35, 0.01) var body_pose_squash := 0.10
