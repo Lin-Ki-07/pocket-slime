@@ -113,6 +113,10 @@
       overflow: hidden;
     }
 
+    .conversation.complete .conversation-thread {
+      min-height: 54px;
+    }
+
     .conversation-turn {
       display: flex;
       flex-direction: column;
@@ -130,6 +134,60 @@
     .conversation-options {
       display: grid;
       gap: 8px;
+    }
+
+    .conversation-history {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 28px;
+      margin-top: 8px;
+      color: rgba(63,54,44,0.48);
+      font-size: 0.76rem;
+    }
+
+    .conversation-history[hidden] {
+      display: none;
+    }
+
+    .history-button {
+      appearance: none;
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .history-button:hover:not(:disabled) {
+      color: var(--slime-deep);
+      transform: translateX(-2px);
+    }
+
+    .history-button:last-child:hover:not(:disabled) {
+      transform: translateX(2px);
+    }
+
+    .history-button:disabled {
+      color: rgba(63,54,44,0.2);
+      cursor: default;
+    }
+
+    .history-button:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 2px;
+    }
+
+    .history-status {
+      min-width: 62px;
+      text-align: center;
     }
 
     .story-choices {
@@ -325,7 +383,41 @@
 
     .diary-intro {
       max-width: 34rem;
-      margin-bottom: 54px;
+      margin-bottom: 38px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .timeline-legend {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 42px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(63,54,44,0.1);
+      border-bottom: 1px solid rgba(63,54,44,0.1);
+      color: rgba(63,54,44,0.52);
+      font-size: 0.78rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 1px;
+      background: rgba(63,54,44,0.34);
+    }
+
+    .legend-item.learning .legend-dot {
+      width: 8px;
+      height: 8px;
+      border: 1px solid rgba(63,54,44,0.5);
+      background: transparent;
+      transform: rotate(45deg);
     }
 
     .timeline {
@@ -342,7 +434,7 @@
       top: 12px;
       bottom: 14px;
       width: 1px;
-      background: linear-gradient(180deg, rgba(94,168,232,0.46), rgba(63,54,44,0.16) 24%, rgba(63,54,44,0.1) 86%, transparent);
+      background: linear-gradient(180deg, rgba(63,54,44,0.28), rgba(63,54,44,0.12) 72%, transparent);
     }
 
     .event {
@@ -357,14 +449,59 @@
     .event::before {
       content: "";
       position: absolute;
-      left: 165px;
-      top: 8px;
-      width: 13px;
-      height: 13px;
-      border: 3px solid var(--bg);
-      border-radius: 50%;
-      background: rgba(94,168,232,0.75);
-      box-shadow: 0 0 0 1px rgba(94,168,232,0.24), 0 0 0 7px rgba(94,168,232,0.08);
+      left: 162px;
+      top: 13px;
+      width: 19px;
+      height: 1px;
+      background: rgba(63,54,44,0.5);
+    }
+
+    .event::after {
+      content: "";
+      position: absolute;
+      left: 204px;
+      right: 0;
+      bottom: 24px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(63,54,44,0.08), transparent 82%);
+    }
+
+    .event.learning-event {
+      padding-bottom: 58px;
+    }
+
+    .event.learning-event::before {
+      left: 167px;
+      top: 9px;
+      width: 9px;
+      height: 9px;
+      border: 1px solid rgba(63,54,44,0.54);
+      background: var(--bg);
+      transform: rotate(45deg);
+      animation: learning-pulse 2.4s ease-in-out infinite;
+    }
+
+    .event.learning-event .version,
+    .event.learning-event .chapter {
+      color: var(--ink);
+    }
+
+    .event.learning-event .chapter {
+      font-style: italic;
+    }
+
+    .event.learning-event p {
+      max-width: 34rem;
+    }
+
+    .event.latest-complete .version::after {
+      content: "";
+      display: inline-block;
+      width: 24px;
+      height: 1px;
+      margin-left: 10px;
+      vertical-align: middle;
+      background: rgba(63,54,44,0.28);
     }
 
     .event-head {
@@ -404,6 +541,73 @@
       margin: 5px 0 0;
       color: var(--muted);
       line-height: 1.8;
+    }
+
+    .event-disclosure {
+      grid-column: 2;
+      grid-row: 3;
+      justify-self: start;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      border: 0;
+      margin-top: 12px;
+      padding: 4px 0;
+      background: transparent;
+      color: rgba(63,54,44,0.58);
+      font: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .event-disclosure::after {
+      content: "+";
+      width: 16px;
+      color: rgba(63,54,44,0.42);
+      font-size: 1rem;
+      line-height: 1;
+      text-align: center;
+      transition: transform 0.25s ease;
+    }
+
+    .event-disclosure[aria-expanded="true"]::after {
+      transform: rotate(45deg);
+    }
+
+    .event-disclosure:hover {
+      color: var(--ink);
+    }
+
+    .event-disclosure:focus-visible {
+      outline: 2px solid rgba(63,54,44,0.24);
+      outline-offset: 4px;
+    }
+
+    .event-material {
+      grid-column: 2;
+      grid-row: 4;
+      max-width: 640px;
+      margin-top: 15px;
+      padding: 18px 0 8px;
+      border-top: 1px solid rgba(63,54,44,0.12);
+      color: rgba(63,54,44,0.5);
+      animation: material-open 0.35s ease both;
+    }
+
+    .event-material[hidden] {
+      display: none;
+    }
+
+    .material-placeholder {
+      display: flex;
+      align-items: center;
+      min-height: 76px;
+      padding-left: 18px;
+      border-left: 2px solid rgba(63,54,44,0.12);
+      font-size: 0.84rem;
+      line-height: 1.7;
     }
 
     @keyframes notice-in {
@@ -881,6 +1085,16 @@
       100% { opacity: 1; }
     }
 
+    @keyframes learning-pulse {
+      0%, 100% { opacity: 0.46; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes material-open {
+      0% { opacity: 0; transform: translateY(-5px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
     @keyframes arrive {
       0%   { transform: translateX(-62vw) scale(0.2); opacity: 0; }
       10%  { opacity: 1; }
@@ -999,8 +1213,10 @@
       }
 
       .conversation.complete {
-        opacity: 0;
-        visibility: hidden;
+        top: 590px;
+        bottom: auto;
+        opacity: 1;
+        visibility: visible;
       }
 
       .story-choices {
@@ -1044,8 +1260,18 @@
       }
 
       .event::before {
-        left: -34px;
-        top: 7px;
+        left: -42px;
+        top: 13px;
+      }
+
+      .event.learning-event::before {
+        left: -38px;
+        top: 9px;
+      }
+
+      .event::after {
+        left: 0;
+        bottom: 20px;
       }
 
       .event-head {
@@ -1068,6 +1294,15 @@
 
       .event p {
         margin-top: 13px;
+      }
+
+      .event-disclosure,
+      .event-material {
+        display: flex;
+      }
+
+      .event-material[hidden] {
+        display: none;
       }
 
       .footer {
@@ -1124,6 +1359,11 @@
               <button class="question-button" type="button" data-question="where">你从哪里来？</button>
               <button class="question-button" type="button" data-question="speak">你会说话吗？</button>
             </div>
+            <div class="conversation-history" id="conversation-history" hidden>
+              <button class="history-button" id="history-prev" type="button" aria-label="上一段对话">&#8592;</button>
+              <span class="history-status" id="history-status">最初的问候</span>
+              <button class="history-button" id="history-next" type="button" aria-label="下一段对话">&#8594;</button>
+            </div>
           </aside>
           <nav class="story-choices" id="conversation-entry" aria-labelledby="choices-title" hidden>
             <div class="choices-kicker" id="choices-kicker">接下来</div>
@@ -1133,7 +1373,7 @@
               <button class="entry-link" type="button" data-entry="diary"><span class="entry-index">02</span><span class="entry-label">翻开成长的记录</span></button>
               <button class="entry-link" type="button" data-entry="support"><span class="entry-index">03</span><span class="entry-label">支持它的成长</span></button>
             </div>
-            <button class="feedback-link" id="feedback-link" type="button">给正在孵化的它留句话</button>
+            <button class="feedback-link" id="feedback-link" type="button">给正在成长的它留句话</button>
           </nav>
         </div>
       </section>
@@ -1145,8 +1385,22 @@
           A quiet timeline of how Slime keeps changing, version by version.
         </p>
 
+        <div class="timeline-legend" aria-label="Timeline status">
+          <span class="legend-item learning"><span class="legend-dot"></span><span id="legend-learning">正在学习</span></span>
+          <span class="legend-item"><span class="legend-dot"></span><span id="legend-learned">已经学会</span></span>
+        </div>
+
         <div class="timeline">
-          <article class="event" data-version="0.2">
+          <article class="event learning-event" data-version="learning">
+            <div class="event-head">
+              <span class="version" id="learning-version">现在</span>
+              <span class="chapter" id="learning-chapter">正在学习一件新事情</span>
+            </div>
+            <span class="event-date" id="learning-date">还没有写进版本号</span>
+            <p id="learning-text">它正在悄悄练习。等这件事学会以后，这里会多出新的一页。</p>
+          </article>
+
+          <article class="event latest-complete" data-version="0.2">
             <div class="event-head">
               <span class="version">demo v0.2</span>
               <span class="chapter" id="chapter-0.2">从屏幕里蹦出来</span>
@@ -1249,10 +1503,25 @@
         },
         choicesKicker: "接下来",
         choicesTitle: "故事才刚刚开始",
-        feedback: "给正在孵化的它留句话",
+        feedback: "给正在成长的它留句话",
         feedbackNoticeTitle: "留下一点想法",
         feedbackNotice: "留言入口还在准备中。之后这里会连接一个只有创作者能看到的私人信箱，不会变成公开社区。",
         diaryKicker: "Slime 的成长记录",
+        historyStart: "最初的问候",
+        historyCount: (current, total) => `${current} / ${total}`,
+        historyPrev: "上一段对话",
+        historyNext: "下一段对话",
+        legendLearning: "正在学习",
+        legendLearned: "已经学会",
+        expandPage: "展开这一页",
+        closePage: "收起这一页",
+        materialPending: "这一页的影像还在整理。以后会在这里放进它当时的动作、表情或短短一段录屏。",
+        learning: {
+          version: "现在",
+          chapter: "正在学习一件新事情",
+          date: "还没有写进版本号",
+          text: "它正在悄悄练习。等这件事学会以后，这里会多出新的一页。"
+        },
         downloadNoticeTitle: "它还在长大",
         downloadNotice: "它还没有准备好住进你的世界。不过等它学会更多事情，你会是最早知道的人之一。",
         supportNoticeTitle: "谢谢你愿意等它",
@@ -1305,10 +1574,25 @@
         },
         choicesKicker: "What comes next",
         choicesTitle: "The story has only just begun",
-        feedback: "Leave a note for the Slime still hatching",
+        feedback: "Leave a note for the Slime as it grows",
         feedbackNoticeTitle: "Leave a small thought",
         feedbackNotice: "The feedback link is still being prepared. It will lead to a private inbox for the creator, not a public community.",
         diaryKicker: "Slime's growing record",
+        historyStart: "The first hello",
+        historyCount: (current, total) => `${current} / ${total}`,
+        historyPrev: "Previous conversation",
+        historyNext: "Next conversation",
+        legendLearning: "Learning now",
+        legendLearned: "Already learned",
+        expandPage: "Open this page",
+        closePage: "Close this page",
+        materialPending: "The visual memory for this page is still being prepared. A short clip, expression, or moment from this version will live here.",
+        learning: {
+          version: "Now",
+          chapter: "Learning something new",
+          date: "Not a version yet",
+          text: "It is quietly practising. When it finally learns this, another page will appear here."
+        },
         downloadNoticeTitle: "It is still growing",
         downloadNotice: "It is not quite ready to live in your world yet. When it learns a little more, you will be among the first to know.",
         supportNoticeTitle: "Thank you for waiting",
@@ -1350,6 +1634,10 @@
     const slimeBubble = document.getElementById("slime-bubble");
     const conversationPrompt = document.getElementById("conversation-prompt");
     const conversationOptions = document.getElementById("conversation-options");
+    const conversationHistory = document.getElementById("conversation-history");
+    const historyPrev = document.getElementById("history-prev");
+    const historyNext = document.getElementById("history-next");
+    const historyStatus = document.getElementById("history-status");
     const conversationEntry = document.getElementById("conversation-entry");
     const entryButtons = conversationEntry.querySelectorAll(".entry-link");
     const choicesKicker = document.getElementById("choices-kicker");
@@ -1367,7 +1655,13 @@
     const diaryTitle = document.getElementById("diary-title");
     const diaryKicker = document.getElementById("diary-kicker");
     const diaryIntro = document.getElementById("diary-intro");
-    const diaryEvents = document.querySelectorAll(".event[data-version]");
+    const diaryEvents = document.querySelectorAll(".event[data-version]:not(.learning-event)");
+    const legendLearning = document.getElementById("legend-learning");
+    const legendLearned = document.getElementById("legend-learned");
+    const learningVersion = document.getElementById("learning-version");
+    const learningChapter = document.getElementById("learning-chapter");
+    const learningDate = document.getElementById("learning-date");
+    const learningText = document.getElementById("learning-text");
     const footerLine = document.getElementById("footer-line");
     const footerHome = document.getElementById("footer-home");
     const footerDiary = document.getElementById("footer-diary");
@@ -1379,6 +1673,8 @@
     let currentLang = savedLang === "en" ? "en" : "zh";
     let introDone = false;
     const answeredQuestions = new Set();
+    const conversationTurns = [];
+    let historyIndex = 0;
 
     function applyLang(lang) {
       currentLang = lang;
@@ -1405,6 +1701,8 @@
       conversationOptions.querySelectorAll(".question-button").forEach((button) => {
         button.textContent = t.questions[button.dataset.question];
       });
+      historyPrev.setAttribute("aria-label", t.historyPrev);
+      historyNext.setAttribute("aria-label", t.historyNext);
       entryButtons.forEach((button) => {
         button.querySelector(".entry-label").textContent = t.entries[button.dataset.entry];
       });
@@ -1412,11 +1710,21 @@
       choicesTitle.textContent = t.choicesTitle;
       feedbackLink.textContent = t.feedback;
       diaryKicker.textContent = t.diaryKicker;
+      legendLearning.textContent = t.legendLearning;
+      legendLearned.textContent = t.legendLearned;
+      learningVersion.textContent = t.learning.version;
+      learningChapter.textContent = t.learning.chapter;
+      learningDate.textContent = t.learning.date;
+      learningText.textContent = t.learning.text;
       diaryEvents.forEach((event) => {
         const data = t.diaryEvents[event.dataset.version];
         event.querySelector(".chapter").textContent = data.chapter;
         event.querySelector(".event-date").textContent = data.date;
         event.querySelector("p").textContent = data.text;
+        const disclosure = event.querySelector(".event-disclosure");
+        if (disclosure) disclosure.textContent = disclosure.getAttribute("aria-expanded") === "true" ? t.closePage : t.expandPage;
+        const placeholder = event.querySelector(".material-placeholder");
+        if (placeholder) placeholder.textContent = t.materialPending;
       });
       diaryTitle.textContent = t.diaryTitle;
       diaryIntro.textContent = t.diaryIntro;
@@ -1426,8 +1734,36 @@
       meetBtn.textContent = t.meet;
       diaryBtn.textContent = t.enter;
 
+      if (!conversationHistory.hidden) renderConversationHistory();
+
       localStorage.setItem("slime-site-lang", lang);
     }
+
+    diaryEvents.forEach((event) => {
+      const version = event.dataset.version.replaceAll(".", "-");
+      const disclosure = document.createElement("button");
+      disclosure.className = "event-disclosure";
+      disclosure.type = "button";
+      disclosure.setAttribute("aria-expanded", "false");
+      disclosure.setAttribute("aria-controls", `material-${version}`);
+
+      const material = document.createElement("div");
+      material.className = "event-material";
+      material.id = `material-${version}`;
+      material.hidden = true;
+
+      const placeholder = document.createElement("div");
+      placeholder.className = "material-placeholder";
+      material.appendChild(placeholder);
+      event.append(disclosure, material);
+
+      disclosure.addEventListener("click", () => {
+        const expanded = disclosure.getAttribute("aria-expanded") === "true";
+        disclosure.setAttribute("aria-expanded", String(!expanded));
+        material.hidden = expanded;
+        disclosure.textContent = expanded ? copy[currentLang].expandPage : copy[currentLang].closePage;
+      });
+    });
 
     langZh.addEventListener("click", () => applyLang("zh"));
     langEn.addEventListener("click", () => applyLang("en"));
@@ -1489,6 +1825,7 @@
         answerBubble.className = "chat-bubble slime-message";
         answerBubble.textContent = t.replies[questionKey];
         currentTurn.appendChild(answerBubble);
+        conversationTurns.push(questionKey);
         slimeWrap.classList.remove("react");
         void slimeWrap.offsetWidth;
         slimeWrap.classList.add("react");
@@ -1502,7 +1839,48 @@
       conversation.classList.add("complete");
       document.getElementById("hero").classList.add("conversation-complete");
       conversationEntry.hidden = false;
+      conversationHistory.hidden = false;
+      historyIndex = 0;
+      renderConversationHistory();
     }
+
+    function renderConversationHistory() {
+      const t = copy[currentLang];
+      if (historyIndex === 0) {
+        slimeBubble.textContent = t.introBubble;
+        conversationThread.replaceChildren(slimeBubble);
+        historyStatus.textContent = t.historyStart;
+      } else {
+        const questionKey = conversationTurns[historyIndex - 1];
+        const turn = document.createElement("div");
+        turn.className = "conversation-turn";
+        const questionBubble = document.createElement("div");
+        questionBubble.className = "chat-bubble user";
+        questionBubble.textContent = t.questions[questionKey];
+        const answerBubble = document.createElement("div");
+        answerBubble.className = "chat-bubble slime-message";
+        answerBubble.textContent = t.replies[questionKey];
+        turn.append(questionBubble, answerBubble);
+        conversationThread.replaceChildren(turn);
+        historyStatus.textContent = t.historyCount(historyIndex, conversationTurns.length);
+      }
+      historyPrev.disabled = historyIndex === 0;
+      historyNext.disabled = historyIndex === conversationTurns.length;
+    }
+
+    historyPrev.addEventListener("click", () => {
+      if (historyIndex > 0) {
+        historyIndex -= 1;
+        renderConversationHistory();
+      }
+    });
+
+    historyNext.addEventListener("click", () => {
+      if (historyIndex < conversationTurns.length) {
+        historyIndex += 1;
+        renderConversationHistory();
+      }
+    });
 
     function showNotice(kind) {
       const t = copy[currentLang];
@@ -1576,8 +1954,11 @@
       conversation.classList.remove("complete");
       document.getElementById("hero").classList.remove("conversation-complete");
       conversationEntry.hidden = true;
+      conversationHistory.hidden = true;
       conversationThread.replaceChildren(slimeBubble);
       answeredQuestions.clear();
+      conversationTurns.length = 0;
+      historyIndex = 0;
       conversationOptions.querySelectorAll(".question-button").forEach((button) => {
         button.disabled = false;
       });
