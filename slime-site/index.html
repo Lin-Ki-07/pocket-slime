@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slime Site</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8f3e8;
+      --bg-soft: #f1eadc;
+      --ink: #3f362c;
+      --muted: rgba(63, 54, 44, 0.62);
+      --line: rgba(63, 54, 44, 0.15);
+      --slime: #5ea8e8;
+      --slime-deep: #3f7fc6;
+      --slime-light: rgba(94, 168, 232, 0.25);
+      --paper: rgba(255, 251, 244, 0.7);
+      --shadow: 0 18px 45px rgba(90, 72, 50, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans SC", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .app {
+      min-height: 100vh;
+      position: relative;
+      padding: 0;
+    }
+
+    body.turning::before {
+      content: "";
+      position: fixed;
+      inset: -6vh -8vw;
+      z-index: 20;
+      pointer-events: none;
+      background:
+        linear-gradient(100deg, rgba(255,255,255,0.96), rgba(248,243,232,0.92) 52%, rgba(222,206,178,0.16));
+      transform-origin: left center;
+      animation: pageTurn 0.95s cubic-bezier(.3,.02,.18,1) forwards;
+      box-shadow: 28px 0 60px rgba(94, 75, 46, 0.08);
+    }
+
+    .page {
+      animation: pageSettle 0.7s ease both;
+    }
+
+    .page[hidden] {
+      display: none;
+    }
+
+    .intro-title {
+      position: absolute;
+      left: 50%;
+      top: 12vh;
+      transform: translateX(-50%);
+      width: min(90vw, 780px);
+      min-height: 4.8em;
+      z-index: 30;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      text-align: center;
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(2.1rem, 4vw, 3.7rem);
+      line-height: 1.05;
+      color: var(--ink);
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.5s ease;
+    }
+
+    /* The first cut is deliberately quiet: only the opening line and Slime. */
+    .story,
+    .trail,
+    .caption,
+    .book-rail {
+      display: none !important;
+    }
+
+    .conversation {
+      position: absolute;
+      left: calc(50% + min(17vw, 215px));
+      right: auto;
+      top: 50%;
+      width: min(260px, 23vw);
+      transform: translateY(-42%) translateX(18px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+      z-index: 4;
+    }
+
+    .conversation.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(-42%) translateX(0);
+    }
+
+    .conversation-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 170px;
+      overflow: hidden;
+    }
+
+    .conversation.complete .conversation-thread {
+      min-height: 54px;
+    }
+
+    .conversation-turn {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: turn-rise 0.48s cubic-bezier(.2,.8,.25,1) both;
+    }
+
+    .conversation-prompt {
+      margin: 14px 0 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+
+    .conversation-options {
+      display: grid;
+      gap: 8px;
+    }
+
+    .conversation-history {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 28px;
+      margin-top: 8px;
+      color: rgba(63,54,44,0.48);
+      font-size: 0.76rem;
+    }
+
+    .conversation-history[hidden] {
+      display: none;
+    }
+
+    .history-button {
+      appearance: none;
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .history-button:hover:not(:disabled) {
+      color: var(--slime-deep);
+      transform: translateX(-2px);
+    }
+
+    .history-button:last-child:hover:not(:disabled) {
+      transform: translateX(2px);
+    }
+
+    .history-button:disabled {
+      color: rgba(63,54,44,0.2);
+      cursor: default;
+    }
+
+    .history-button:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 2px;
+    }
+
+    .history-status {
+      min-width: 62px;
+      text-align: center;
+    }
+
+    .story-choices {
+      position: absolute;
+      left: clamp(42px, 7vw, 104px);
+      top: 50%;
+      width: min(390px, 31vw);
+      transform: translateY(-36%);
+      z-index: 4;
+      animation: choices-fade 0.55s ease both;
+    }
+
+    .story-choices[hidden] {
+      display: none;
+    }
+
+    .choices-kicker,
+    .diary-kicker {
+      margin-bottom: 8px;
+      color: rgba(63,54,44,0.46);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .choices-title {
+      margin: 0 0 22px;
+      font-family: "Cormorant Garamond", "Noto Sans SC", serif;
+      font-size: clamp(1.8rem, 2.6vw, 2.7rem);
+      font-weight: 500;
+      line-height: 1.12;
+    }
+
+    .choices-list {
+      display: grid;
+      border-top: 1px solid rgba(63,54,44,0.12);
+    }
+
+    .conversation.complete .conversation-options,
+    .conversation.complete .conversation-prompt {
+      display: none;
+    }
+
+    .entry-link {
+      appearance: none;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 18px;
+      align-items: baseline;
+      column-gap: 8px;
+      width: 100%;
+      max-width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(63,54,44,0.1);
+      padding: 15px 0 16px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: clamp(1rem, 1.25vw, 1.2rem);
+      line-height: 1.5;
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, padding-left 0.2s ease;
+    }
+
+    .entry-index {
+      color: rgba(63,54,44,0.38);
+      font-family: "Cormorant Garamond", serif;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .entry-label {
+      min-width: 0;
+    }
+
+    .entry-link::after {
+      content: "\2192";
+      color: rgba(63,54,44,0.34);
+      font-size: 0.9rem;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .entry-link:hover {
+      color: var(--slime-deep);
+      border-color: var(--slime);
+      padding-left: 4px;
+    }
+
+    .entry-link:hover::after {
+      color: var(--slime-deep);
+      transform: translateX(3px);
+    }
+
+    .entry-link:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 4px;
+    }
+
+    .feedback-link {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      margin-top: 18px;
+      padding: 4px 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .feedback-link::after {
+      content: "\2192";
+      color: rgba(63,54,44,0.34);
+    }
+
+    .feedback-link:hover {
+      color: var(--slime-deep);
+      transform: translateX(3px);
+    }
+
+    .feedback-link:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 4px;
+    }
+
+    .site-notice {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(360px, calc(100vw - 40px));
+      transform: translate(-50%, -46%);
+      padding: 24px 26px 22px;
+      background: rgba(255,251,244,0.96);
+      border: 1px solid rgba(63,54,44,0.12);
+      box-shadow: 0 24px 70px rgba(90,72,50,0.16);
+      z-index: 40;
+      animation: notice-in 0.35s ease both;
+    }
+
+    .site-notice[hidden] {
+      display: none;
+    }
+
+    .site-notice h2 {
+      margin: 0 0 10px;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.9rem;
+      font-weight: 500;
+    }
+
+    .site-notice p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .notice-close {
+      appearance: none;
+      border: 0;
+      border-bottom: 1px solid rgba(63,54,44,0.24);
+      margin-top: 20px;
+      padding: 2px 0 4px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .notice-close:hover {
+      color: var(--slime-deep);
+      border-color: var(--slime);
+    }
+
+    .diary {
+      width: min(980px, calc(100vw - 56px));
+      margin: 0 auto;
+      padding: 12vh 0 12vh;
+    }
+
+    .diary[hidden] {
+      display: none;
+    }
+
+    .diary h2 {
+      font-size: clamp(2.3rem, 5vw, 4rem);
+      margin: 0 0 10px;
+      font-weight: 500;
+    }
+
+    .diary-intro {
+      max-width: 34rem;
+      margin-bottom: 38px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .timeline-legend {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 42px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(63,54,44,0.1);
+      border-bottom: 1px solid rgba(63,54,44,0.1);
+      color: rgba(63,54,44,0.52);
+      font-size: 0.78rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 1px;
+      background: rgba(63,54,44,0.34);
+    }
+
+    .legend-item.learning .legend-dot {
+      width: 8px;
+      height: 8px;
+      border: 1px solid rgba(63,54,44,0.5);
+      background: transparent;
+      transform: rotate(45deg);
+    }
+
+    .timeline {
+      position: relative;
+      display: grid;
+      gap: 0;
+      margin-top: 12px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 171px;
+      top: 12px;
+      bottom: 14px;
+      width: 1px;
+      background: linear-gradient(180deg, rgba(63,54,44,0.28), rgba(63,54,44,0.12) 72%, transparent);
+    }
+
+    .event {
+      position: relative;
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      column-gap: 72px;
+      row-gap: 6px;
+      padding: 0 0 48px;
+    }
+
+    .event::before {
+      content: "";
+      position: absolute;
+      left: 162px;
+      top: 13px;
+      width: 19px;
+      height: 1px;
+      background: rgba(63,54,44,0.5);
+    }
+
+    .event::after {
+      content: "";
+      position: absolute;
+      left: 204px;
+      right: 0;
+      bottom: 24px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(63,54,44,0.08), transparent 82%);
+    }
+
+    .event.learning-event {
+      padding-bottom: 58px;
+    }
+
+    .event.learning-event::before {
+      left: 167px;
+      top: 9px;
+      width: 9px;
+      height: 9px;
+      border: 1px solid rgba(63,54,44,0.54);
+      background: var(--bg);
+      transform: rotate(45deg);
+      animation: learning-pulse 2.4s ease-in-out infinite;
+    }
+
+    .event.learning-event .version,
+    .event.learning-event .chapter {
+      color: var(--ink);
+    }
+
+    .event.learning-event .chapter {
+      font-style: italic;
+    }
+
+    .event.learning-event p {
+      max-width: 34rem;
+    }
+
+    .event.latest-complete .version::after {
+      content: "";
+      display: inline-block;
+      width: 24px;
+      height: 1px;
+      margin-left: 10px;
+      vertical-align: middle;
+      background: rgba(63,54,44,0.28);
+    }
+
+    .event-head {
+      display: contents;
+    }
+
+    .version {
+      grid-column: 1;
+      grid-row: 1;
+      color: var(--ink);
+      font-family: "Cormorant Garamond", "Noto Sans SC", serif;
+      font-size: 1.08rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chapter {
+      grid-column: 2;
+      grid-row: 1;
+      font-family: "Cormorant Garamond", "Noto Sans SC", serif;
+      font-size: clamp(1.35rem, 2vw, 1.75rem);
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .event-date {
+      grid-column: 1;
+      grid-row: 2;
+      color: rgba(63,54,44,0.48);
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+    }
+
+    .event p {
+      grid-column: 2;
+      grid-row: 2;
+      max-width: 39rem;
+      margin: 5px 0 0;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .event-disclosure {
+      grid-column: 2;
+      grid-row: 3;
+      justify-self: start;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      border: 0;
+      margin-top: 12px;
+      padding: 4px 0;
+      background: transparent;
+      color: rgba(63,54,44,0.58);
+      font: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .event-disclosure::after {
+      content: "+";
+      width: 16px;
+      color: rgba(63,54,44,0.42);
+      font-size: 1rem;
+      line-height: 1;
+      text-align: center;
+      transition: transform 0.25s ease;
+    }
+
+    .event-disclosure[aria-expanded="true"]::after {
+      transform: rotate(45deg);
+    }
+
+    .event-disclosure:hover {
+      color: var(--ink);
+    }
+
+    .event-disclosure:focus-visible {
+      outline: 2px solid rgba(63,54,44,0.24);
+      outline-offset: 4px;
+    }
+
+    .event-material {
+      grid-column: 2;
+      grid-row: 4;
+      max-width: 640px;
+      margin-top: 15px;
+      padding: 18px 0 8px;
+      border-top: 1px solid rgba(63,54,44,0.12);
+      color: rgba(63,54,44,0.5);
+      animation: material-open 0.35s ease both;
+    }
+
+    .event-material[hidden] {
+      display: none;
+    }
+
+    .material-placeholder {
+      display: flex;
+      align-items: center;
+      min-height: 76px;
+      padding-left: 18px;
+      border-left: 2px solid rgba(63,54,44,0.12);
+      font-size: 0.84rem;
+      line-height: 1.7;
+    }
+
+    @keyframes notice-in {
+      0% { opacity: 0; transform: translate(-50%, -42%) scale(0.97); }
+      100% { opacity: 1; transform: translate(-50%, -46%) scale(1); }
+    }
+
+    .question-button {
+      appearance: none;
+      width: fit-content;
+      max-width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(63,54,44,0.22);
+      padding: 3px 0 4px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .question-button:hover {
+      color: var(--slime-deep);
+      border-color: var(--slime);
+      transform: translateX(4px);
+    }
+
+    .question-button:disabled {
+      color: rgba(63,54,44,0.34);
+      border-color: rgba(63,54,44,0.08);
+      cursor: default;
+      transform: none;
+    }
+
+    .chat-bubble {
+      width: fit-content;
+      max-width: 100%;
+      padding: 8px 12px;
+      border-radius: 13px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: rgba(94,168,232,0.12);
+      border: 1px solid rgba(94,168,232,0.24);
+    }
+
+    .chat-bubble.slime-message {
+      align-self: flex-start;
+      background: rgba(255,255,255,0.56);
+      border: 1px solid rgba(63,54,44,0.1);
+    }
+
+    .chat-bubble.hi {
+      margin-bottom: 2px;
+    }
+
+    .chat-bubble + .chat-bubble {
+      animation: bubble-in 0.38s ease both;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      z-index: 35;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .lang-switch button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 5px;
+      font: inherit;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .lang-switch button + button::before {
+      content: "/";
+      margin-right: 9px;
+      color: rgba(63,54,44,0.24);
+    }
+
+    .lang-switch button.active {
+      color: var(--ink);
+    }
+
+    .lang-switch button:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 3px;
+    }
+
+    .scene {
+      min-height: 100vh;
+      display: block;
+      position: relative;
+    }
+
+    .story {
+      position: relative;
+      z-index: 2;
+      padding: 74px 0 0 12px;
+    }
+
+    .eyebrow {
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(2.8rem, 5vw, 5.3rem);
+      line-height: 0.92;
+      font-weight: 500;
+      margin: 0 0 22px;
+      max-width: 11ch;
+    }
+
+    .lede {
+      max-width: 28rem;
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--muted);
+      margin: 0 0 30px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.65);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 12px 20px;
+      font: inherit;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); background: rgba(255,255,255,0.9); }
+    .btn.primary {
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.82));
+      border-color: rgba(94,168,232,0.4);
+    }
+
+    .note {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--slime);
+      box-shadow: 0 0 0 7px var(--slime-light);
+    }
+
+    .slime-stage {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .trail {
+      position: absolute;
+      inset: 50% auto auto 0;
+      width: 100%;
+      height: 7px;
+      transform: translateY(76px);
+      background: linear-gradient(90deg, transparent 0%, rgba(94,168,232,0.14) 18%, rgba(94,168,232,0.2) 40%, rgba(94,168,232,0.1) 68%, transparent 100%);
+      filter: blur(3px);
+    }
+
+    .slime-wrap {
+      width: min(42vw, 300px);
+      aspect-ratio: 1 / 1;
+      position: relative;
+      animation: arrive 4.6s ease-out forwards;
+      transform-origin: 50% 72%;
+      opacity: 0;
+      cursor: default;
+      user-select: none;
+    }
+
+    .slime-wrap:focus {
+      outline: none;
+    }
+
+    .slime-wrap:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 10px;
+      border-radius: 50%;
+    }
+
+    .slime-image {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 100%;
+      height: auto;
+      transform: translateX(-50%);
+      display: block;
+      animation: image-bounce 4.6s ease-out forwards;
+      pointer-events: none;
+    }
+
+    .slime-wrap.ready {
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .slime-wrap.ready .slime-image {
+      pointer-events: auto;
+    }
+
+    .slime-wrap .slime-shadow {
+      display: none;
+    }
+
+    .slime-wrap.react .slime-image {
+      animation: hello-bounce 0.68s cubic-bezier(.2,.8,.25,1);
+    }
+
+    .slime-shadow {
+      position: absolute;
+      left: 50%;
+      bottom: 14%;
+      width: 56%;
+      height: 11%;
+      border-radius: 50%;
+      background: rgba(77, 58, 40, 0.12);
+      transform: translateX(-50%);
+      filter: blur(10px);
+      animation: shadow 3.8s ease-out forwards;
+    }
+
+    .slime {
+      position: absolute;
+      left: 50%;
+      bottom: 18%;
+      width: 58%;
+      height: 60%;
+      transform: translateX(-50%);
+      background:
+        radial-gradient(circle at 36% 26%, rgba(255,255,255,0.78), rgba(255,255,255,0) 15%),
+        radial-gradient(circle at 64% 18%, rgba(255,255,255,0.36), rgba(255,255,255,0) 17%),
+        linear-gradient(180deg, #7ec0f0 0%, #5ea8e8 56%, #4b8fd6 100%);
+      clip-path: polygon(
+        50% 0%,
+        60% 1%,
+        69% 4%,
+        78% 9%,
+        86% 16%,
+        92% 25%,
+        96% 36%,
+        98% 48%,
+        96% 60%,
+        91% 71%,
+        83% 81%,
+        72% 88%,
+        60% 93%,
+        50% 95%,
+        40% 93%,
+        28% 88%,
+        17% 81%,
+        9% 71%,
+        4% 60%,
+        2% 48%,
+        4% 36%,
+        8% 25%,
+        14% 16%,
+        22% 9%,
+        31% 4%,
+        40% 1%
+      );
+      box-shadow:
+        inset 0 14px 16px rgba(255,255,255,0.34),
+        inset 0 -18px 22px rgba(32, 87, 142, 0.18),
+        0 22px 30px rgba(77, 116, 162, 0.18);
+      animation: bounce 4.6s ease-out forwards;
+    }
+
+    .slime::before,
+    .slime::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    .slime::before {
+      background:
+        radial-gradient(circle at 35% 26%, rgba(255,255,255,0.84) 0 5%, transparent 6%),
+        radial-gradient(circle at 72% 22%, rgba(255,255,255,0.42) 0 3%, transparent 4%);
+      opacity: 0.95;
+      mix-blend-mode: screen;
+    }
+
+    .slime::after {
+      border: 1px solid rgba(255,255,255,0.36);
+      transform: scale(0.985);
+      opacity: 0.6;
+    }
+
+    .face {
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      width: 48%;
+      height: 23%;
+      transform: translate(-50%, -50%);
+      opacity: 0.98;
+    }
+
+    .eye {
+      position: absolute;
+      top: 0;
+      width: 13%;
+      height: 31%;
+      border-radius: 50%;
+      background: #2d3550;
+      box-shadow: 0 0 0 5px rgba(255,255,255,0.12) inset;
+      animation: blink 7s infinite;
+    }
+
+    .eye.left { left: 21%; }
+    .eye.right { right: 21%; }
+
+    .mouth {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 16%;
+      height: 10%;
+      border-bottom: 3px solid #2d3550;
+      border-radius: 0 0 999px 999px;
+      transform: translateX(-50%);
+      opacity: 0.8;
+    }
+
+    .left-cheek,
+    .right-cheek {
+      position: absolute;
+      top: 56%;
+      width: 8%;
+      height: 6%;
+      border-radius: 50%;
+      background: rgba(255, 164, 186, 0.42);
+      filter: blur(0.2px);
+    }
+
+    .left-cheek { left: 18%; }
+    .right-cheek { right: 18%; }
+
+    .caption {
+      position: absolute;
+      left: 50%;
+      bottom: 8%;
+      transform: translateX(-50%);
+      text-align: center;
+      width: 100%;
+      color: rgba(63,54,44,0.7);
+      font-size: 0.92rem;
+    }
+
+    .arrival-text {
+      display: none;
+    }
+
+    .footer {
+      margin-top: 36px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+      flex-wrap: wrap;
+    }
+
+    .footer strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .book-rail {
+      position: absolute;
+      left: 24px;
+      top: 18px;
+      bottom: 18px;
+      width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(63,54,44,0.07), transparent);
+      opacity: 0.7;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes image-bounce {
+      0%   { transform: translateX(-50%) translateY(12px) scale(0.84, 0.78); opacity: 0; }
+      14%  { opacity: 1; }
+      38%  { transform: translateX(-50%) translateY(0) scale(1.04, 0.94); }
+      54%  { transform: translateX(-50%) translateY(-10px) scale(0.96, 1.04); }
+      70%  { transform: translateX(-50%) translateY(0) scale(1.03, 0.98); }
+      84%  { transform: translateX(-50%) translateY(-3px) scale(0.99, 1.01); }
+      100% { transform: translateX(-50%) translateY(0) scale(1, 1); opacity: 1; }
+    }
+
+    @keyframes hello-bounce {
+      0%   { transform: translateX(-50%) translateY(0) scale(1, 1); }
+      28%  { transform: translateX(-50%) translateY(4px) scale(1.10, 0.88); }
+      58%  { transform: translateX(-50%) translateY(-13px) scale(0.94, 1.07); }
+      82%  { transform: translateX(-50%) translateY(2px) scale(1.04, 0.97); }
+      100% { transform: translateX(-50%) translateY(0) scale(1, 1); }
+    }
+
+    @keyframes bubble-in {
+      0% { opacity: 0; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes turn-rise {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes choices-fade {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes learning-pulse {
+      0%, 100% { opacity: 0.46; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes material-open {
+      0% { opacity: 0; transform: translateY(-5px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes arrive {
+      0%   { transform: translateX(-62vw) scale(0.2); opacity: 0; }
+      10%  { opacity: 1; }
+      55%  { transform: translateX(0) scale(1.02); opacity: 1; }
+      70%  { transform: translateX(0) scale(0.98); opacity: 1; }
+      84%  { transform: translateX(0) scale(1.01); opacity: 1; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes shadow {
+      0%   { opacity: 0.05; transform: translateX(-50%) scale(0.45); }
+      38%  { opacity: 0.18; transform: translateX(-50%) scale(1); }
+      100% { opacity: 0.12; transform: translateX(-50%) scale(1); }
+    }
+
+    @keyframes blink {
+      0%, 3%, 100% { transform: scaleY(1); }
+      1.5% { transform: scaleY(0.12); }
+    }
+
+    @keyframes caret {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    @keyframes pageTurn {
+      0% { opacity: 0; transform: rotateY(0deg) translateX(-18%); }
+      20% { opacity: 1; }
+      62% { opacity: 1; transform: rotateY(-18deg) translateX(18%); }
+      100% { opacity: 0; transform: rotateY(-28deg) translateX(86%); }
+    }
+
+    @keyframes pageSettle {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 940px) {
+      .intro-title {
+        top: 10vh;
+        width: min(92vw, 700px);
+        font-size: clamp(1.85rem, 5vw, 3rem);
+      }
+
+      .slime-stage {
+        min-height: 100vh;
+      }
+
+      .conversation {
+        left: auto;
+        right: clamp(18px, 3vw, 32px);
+        width: min(240px, 27vw);
+      }
+
+      .story-choices {
+        left: 28px;
+        width: min(300px, 31vw);
+      }
+
+      .entry-link {
+        grid-template-columns: 26px minmax(0, 1fr) 16px;
+        column-gap: 6px;
+        font-size: 0.96rem;
+      }
+
+      .slime-wrap {
+        width: min(32vw, 280px);
+      }
+
+      .story {
+        padding-left: 0;
+      }
+
+      .app { padding: 0; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        top: 16px;
+        right: 16px;
+      }
+
+      .intro-title {
+        top: 9.5vh;
+        min-height: 3.8em;
+      }
+
+      h1 {
+        max-width: none;
+        font-size: clamp(2.45rem, 13vw, 3.8rem);
+      }
+
+      .lede {
+        font-size: 0.98rem;
+      }
+
+      .slime-wrap {
+        width: min(58vw, 260px);
+      }
+
+      .slime-stage.conversation-complete {
+        min-height: 1060px;
+      }
+
+      .conversation {
+        left: auto;
+        right: 50%;
+        top: auto;
+        bottom: 5vh;
+        width: min(84vw, 330px);
+        transform: translateX(50%) translateY(18px);
+      }
+
+      .conversation.show {
+        transform: translateX(50%) translateY(0);
+      }
+
+      .conversation.complete {
+        top: 590px;
+        bottom: auto;
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .story-choices {
+        left: 50%;
+        top: auto;
+        bottom: 5vh;
+        width: min(86vw, 390px);
+        transform: translateX(-50%);
+      }
+
+      .choices-title {
+        margin-bottom: 16px;
+        font-size: 2rem;
+      }
+
+      .entry-link {
+        padding: 13px 0 14px;
+        font-size: 1rem;
+      }
+
+      .diary {
+        width: min(100% - 36px, 620px);
+        padding-top: 10vh;
+      }
+
+      .diary-intro {
+        margin-bottom: 42px;
+      }
+
+      .timeline {
+        padding-left: 34px;
+      }
+
+      .timeline::before {
+        left: 6px;
+      }
+
+      .event {
+        display: block;
+        padding: 0 0 40px;
+      }
+
+      .event::before {
+        left: -42px;
+        top: 13px;
+      }
+
+      .event.learning-event::before {
+        left: -38px;
+        top: 9px;
+      }
+
+      .event::after {
+        left: 0;
+        bottom: 20px;
+      }
+
+      .event-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px 12px;
+        flex-wrap: wrap;
+      }
+
+      .version,
+      .chapter,
+      .event-date,
+      .event p {
+        display: block;
+      }
+
+      .event-date {
+        margin-top: 5px;
+      }
+
+      .event p {
+        margin-top: 13px;
+      }
+
+      .event-disclosure,
+      .event-material {
+        display: flex;
+      }
+
+      .event-material[hidden] {
+        display: none;
+      }
+
+      .footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="lang-switch" role="tablist" aria-label="Language switch">
+        <button id="lang-zh" class="active" type="button">中文</button>
+        <button id="lang-en" type="button">EN</button>
+      </div>
+    </div>
+    <div class="intro-title" id="intro-title" aria-live="polite"></div>
+
+    <main>
+      <section class="scene page" id="home-page" aria-label="Slime home" hidden>
+        <div class="book-rail"></div>
+        <div class="story">
+          <div class="eyebrow" data-i18n="eyebrow">Slime's first meeting place</div>
+          <h1 id="main-title">Once upon a time, Slime came to you.</h1>
+          <p class="lede" id="main-lede">
+            A small life is coming closer, softly and slowly, like the start of a quiet picture book.
+          </p>
+          <div class="actions">
+            <button class="btn primary" type="button" id="meet-btn">Meet Slime</button>
+            <button class="btn" type="button" id="diary-btn">Enter Diary</button>
+          </div>
+          <div class="note">
+            <span class="dot"></span>
+            <span id="note-text">It is still growing.</span>
+          </div>
+        </div>
+
+        <div class="slime-stage" id="hero">
+          <div class="trail"></div>
+          <div class="arrival-text" id="arrival-text">Once upon a time, Slime came to you.</div>
+          <div class="slime-wrap">
+            <div class="slime-shadow"></div>
+            <img class="slime-image" src="assets/slime.svg" alt="Slime" />
+            <div class="caption" id="caption-text">It pauses for a moment, then looks at you.</div>
+          </div>
+          <aside class="conversation" id="conversation" aria-label="Slime conversation">
+            <div class="conversation-thread" id="conversation-thread">
+              <div class="chat-bubble slime-message hi" id="slime-bubble">Hi</div>
+            </div>
+            <p class="conversation-prompt" id="conversation-prompt">你想问问它什么？</p>
+            <div class="conversation-options" id="conversation-options" aria-live="polite">
+              <button class="question-button" type="button" data-question="who">你是谁？</button>
+              <button class="question-button" type="button" data-question="where">你从哪里来？</button>
+              <button class="question-button" type="button" data-question="speak">你会说话吗？</button>
+            </div>
+            <div class="conversation-history" id="conversation-history" hidden>
+              <button class="history-button" id="history-prev" type="button" aria-label="上一段对话">&#8592;</button>
+              <span class="history-status" id="history-status">最初的问候</span>
+              <button class="history-button" id="history-next" type="button" aria-label="下一段对话">&#8594;</button>
+            </div>
+          </aside>
+          <nav class="story-choices" id="conversation-entry" aria-labelledby="choices-title" hidden>
+            <div class="choices-kicker" id="choices-kicker">接下来</div>
+            <h2 class="choices-title" id="choices-title">故事才刚刚开始</h2>
+            <div class="choices-list">
+              <button class="entry-link" type="button" data-entry="download"><span class="entry-index">01</span><span class="entry-label">让它住进你的世界</span></button>
+              <button class="entry-link" type="button" data-entry="diary"><span class="entry-index">02</span><span class="entry-label">翻开成长的记录</span></button>
+              <button class="entry-link" type="button" data-entry="support"><span class="entry-index">03</span><span class="entry-label">支持它的成长</span></button>
+            </div>
+            <button class="feedback-link" id="feedback-link" type="button">给正在成长的它留句话</button>
+          </nav>
+        </div>
+      </section>
+
+      <section class="diary page" id="diary-page" aria-label="Diary timeline" hidden>
+        <div class="diary-kicker" id="diary-kicker">Slime 的成长记录</div>
+        <h2 id="diary-title">Diary</h2>
+        <p class="diary-intro" id="diary-intro">
+          A quiet timeline of how Slime keeps changing, version by version.
+        </p>
+
+        <div class="timeline-legend" aria-label="Timeline status">
+          <span class="legend-item learning"><span class="legend-dot"></span><span id="legend-learning">正在学习</span></span>
+          <span class="legend-item"><span class="legend-dot"></span><span id="legend-learned">已经学会</span></span>
+        </div>
+
+        <div class="timeline">
+          <article class="event learning-event" data-version="learning">
+            <div class="event-head">
+              <span class="version" id="learning-version">现在</span>
+              <span class="chapter" id="learning-chapter">正在学习一件新事情</span>
+            </div>
+            <span class="event-date" id="learning-date">还没有写进版本号</span>
+            <p id="learning-text">它正在悄悄练习。等这件事学会以后，这里会多出新的一页。</p>
+          </article>
+
+          <article class="event latest-complete" data-version="0.2">
+            <div class="event-head">
+              <span class="version">demo v0.2</span>
+              <span class="chapter" id="chapter-0.2">从屏幕里蹦出来</span>
+            </div>
+            <span class="event-date" id="date-0.2">2026.08.29</span>
+            <p id="event-0.2">它学会了被甩出去，也学会了落回地面时软软地弹一下。</p>
+          </article>
+
+          <article class="event" data-version="0.1.7">
+            <div class="event-head">
+              <span class="version">demo v0.1.7</span>
+              <span class="chapter" id="chapter-0.1.7">越来越像个小家伙</span>
+            </div>
+            <span class="event-date" id="date-0.1.7">2026.08.29</span>
+            <p id="event-0.1.7">这一页没有新动作，只有一次回头看看：原来它已经走了这么远。</p>
+          </article>
+
+          <article class="event" data-version="0.1.6">
+            <div class="event-head">
+              <span class="version">demo v0.1.6</span>
+              <span class="chapter" id="chapter-0.1.6">在手机里站稳</span>
+            </div>
+            <span class="event-date" id="date-0.1.6">2026.08.29</span>
+            <p id="event-0.1.6">它开始学着适应手机的触摸，落地更稳，移动时也更跟手了一点。</p>
+          </article>
+
+          <article class="event" data-version="0.1.5">
+            <div class="event-head"><span class="version">demo v0.1.5</span><span class="chapter" id="chapter-0.1.5">它有了一个房间</span></div>
+            <span class="event-date" id="date-0.1.5">2026.08.28</span>
+            <p id="event-0.1.5">它不再漂在空白里，终于有了一点房间的影子，可以安安静静地待着。</p>
+          </article>
+          <article class="event" data-version="0.1.4">
+            <div class="event-head"><span class="version">demo v0.1.4</span><span class="chapter" id="chapter-0.1.4">学会软软落地</span></div>
+            <span class="event-date" id="date-0.1.4">2026.08.28</span>
+            <p id="event-0.1.4">它发现地面并不可怕，摔下来时压扁一下，再慢慢把自己弹回来。</p>
+          </article>
+          <article class="event" data-version="0.1.3">
+            <div class="event-head"><span class="version">demo v0.1.3</span><span class="chapter" id="chapter-0.1.3">会呼吸，也会眨眼</span></div>
+            <span class="event-date" id="date-0.1.3">2026.08.28</span>
+            <p id="event-0.1.3">没人碰它的时候，它会轻轻呼吸，偶尔眨一下眼睛，像是在等你发现。</p>
+          </article>
+          <article class="event" data-version="0.1.2">
+            <div class="event-head"><span class="version">demo v0.1.2</span><span class="chapter" id="chapter-0.1.2">被按住的时候</span></div>
+            <span class="event-date" id="date-0.1.2">2026.08.28</span>
+            <p id="event-0.1.2">它学会了回应更长一点的触碰：被按住时会变亮，也会软软地坚持住。</p>
+          </article>
+          <article class="event" data-version="0.1.1">
+            <div class="event-head"><span class="version">demo v0.1.1</span><span class="chapter" id="chapter-0.1.1">第一次被碰到</span></div>
+            <span class="event-date" id="date-0.1.1">2026.08.28</span>
+            <p id="event-0.1.1">它终于知道，原来有人会戳它。于是它轻轻弹了一下，算是打招呼。</p>
+          </article>
+          <article class="event" data-version="0.1.0">
+            <div class="event-head"><span class="version">demo v0.1.0</span><span class="chapter" id="chapter-0.1.0">故事从这里开始</span></div>
+            <span class="event-date" id="date-0.1.0">2026.08.28</span>
+            <p id="event-0.1.0">最早的它还只会被拖着走，再在松手以后软软地回到自己的位置。</p>
+          </article>
+        </div>
+
+        <div class="footer">
+          <strong id="footer-line">Slime is still growing.</strong>
+          <div class="footer-links">
+            <a href="#home" id="footer-home">Home</a>
+            <a href="#diary" id="footer-diary">Diary</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="site-notice" id="site-notice" role="dialog" aria-modal="true" aria-labelledby="notice-title" hidden>
+      <h2 id="notice-title">还在准备中</h2>
+      <p id="notice-text">它还没有准备好住进你的世界，不过它正在一点点长大。</p>
+      <button class="notice-close" id="notice-close" type="button">知道了</button>
+    </div>
+  </div>
+
+  <script>
+    const copy = {
+      zh: {
+        eyebrow: "Slime 的第一次见面",
+        title: "很久很久以前，Slime 来到你面前。",
+        introStart: "很久很久以前",
+        encounter: "你遇到一只史莱姆",
+        introBubble: "Hi",
+        responseBubble: "你好呀",
+        conversationPrompt: "你想问问它什么？",
+        questions: {
+          who: "你是谁？",
+          where: "你从哪里来？",
+          speak: "你会说话吗？"
+        },
+        replies: {
+          who: "我是刚刚来到这里的史莱姆。",
+          where: "我从很远很远的地方蹦跶过来。",
+          speak: "会一点点。Hi。"
+        },
+        entries: {
+          download: "让它住进你的世界",
+          diary: "翻开成长的记录",
+          support: "支持它的成长"
+        },
+        choicesKicker: "接下来",
+        choicesTitle: "故事才刚刚开始",
+        feedback: "给正在成长的它留句话",
+        feedbackNoticeTitle: "留下一点想法",
+        feedbackNotice: "留言入口还在准备中。之后这里会连接一个只有创作者能看到的私人信箱，不会变成公开社区。",
+        diaryKicker: "Slime 的成长记录",
+        historyStart: "最初的问候",
+        historyCount: (current, total) => `${current} / ${total}`,
+        historyPrev: "上一段对话",
+        historyNext: "下一段对话",
+        legendLearning: "正在学习",
+        legendLearned: "已经学会",
+        expandPage: "展开这一页",
+        closePage: "收起这一页",
+        materialPending: "这一页的影像还在整理。以后会在这里放进它当时的动作、表情或短短一段录屏。",
+        learning: {
+          version: "现在",
+          chapter: "正在学习一件新事情",
+          date: "还没有写进版本号",
+          text: "它正在悄悄练习。等这件事学会以后，这里会多出新的一页。"
+        },
+        downloadNoticeTitle: "它还在长大",
+        downloadNotice: "它还没有准备好住进你的世界。不过等它学会更多事情，你会是最早知道的人之一。",
+        supportNoticeTitle: "谢谢你愿意等它",
+        supportNotice: "支持入口还在准备中。现在最好的支持，就是陪它在这里多待一会儿。",
+        noticeClose: "知道了",
+        diaryEvents: {
+          "0.2": { chapter: "从屏幕里蹦出来", date: "2026.08.29", text: "它学会了被甩出去，也学会了落回地面时软软地弹一下。" },
+          "0.1.7": { chapter: "越来越像个小家伙", date: "2026.08.29", text: "这一页没有新动作，只有一次回头看看：原来它已经走了这么远。" },
+          "0.1.6": { chapter: "在手机里站稳", date: "2026.08.29", text: "它开始学着适应手机的触摸，落地更稳，移动时也更跟手了一点。" },
+          "0.1.5": { chapter: "它有了一个房间", date: "2026.08.28", text: "它不再漂在空白里，终于有了一点房间的影子，可以安安静静地待着。" },
+          "0.1.4": { chapter: "学会软软落地", date: "2026.08.28", text: "它发现地面并不可怕，摔下来时压扁一下，再慢慢把自己弹回来。" },
+          "0.1.3": { chapter: "会呼吸，也会眨眼", date: "2026.08.28", text: "没人碰它的时候，它会轻轻呼吸，偶尔眨一下眼睛，像是在等你发现。" },
+          "0.1.2": { chapter: "被按住的时候", date: "2026.08.28", text: "它学会了回应更长一点的触碰：被按住时会变亮，也会软软地坚持住。" },
+          "0.1.1": { chapter: "第一次被碰到", date: "2026.08.28", text: "它终于知道，原来有人会戳它。于是它轻轻弹了一下，算是打招呼。" },
+          "0.1.0": { chapter: "故事从这里开始", date: "2026.08.28", text: "最早的它还只会被拖着走，再在松手以后软软地回到自己的位置。" }
+        },
+        lede: "一只小小的生命正慢慢靠近，像一本安静童话书的第一页。",
+        note: "它还在成长中。",
+        caption: "它停了一下，然后轻轻看着你。",
+        diaryTitle: "成长日记",
+        diaryIntro: "从最近的一次变化往回翻，看看它是怎样一点点学会成为自己的。",
+        footer: "Slime 仍在成长。",
+        home: "首页",
+        diary: "日记",
+        meet: "遇见 Slime",
+        enter: "进入日记",
+      },
+      en: {
+        eyebrow: "Slime's first meeting",
+        title: "Once upon a time, Slime came to you.",
+        introStart: "Once upon a time",
+        encounter: "You met a Slime",
+        introBubble: "Hi",
+        responseBubble: "Hello!",
+        conversationPrompt: "What would you like to ask?",
+        questions: {
+          who: "Who are you?",
+          where: "Where did you come from?",
+          speak: "Can you talk?"
+        },
+        replies: {
+          who: "I am a Slime who just arrived here.",
+          where: "I bounced here from a very faraway place.",
+          speak: "A little bit. Hi."
+        },
+        entries: {
+          download: "Let it live in your world",
+          diary: "Open its growing record",
+          support: "Support its growth"
+        },
+        choicesKicker: "What comes next",
+        choicesTitle: "The story has only just begun",
+        feedback: "Leave a note for the Slime as it grows",
+        feedbackNoticeTitle: "Leave a small thought",
+        feedbackNotice: "The feedback link is still being prepared. It will lead to a private inbox for the creator, not a public community.",
+        diaryKicker: "Slime's growing record",
+        historyStart: "The first hello",
+        historyCount: (current, total) => `${current} / ${total}`,
+        historyPrev: "Previous conversation",
+        historyNext: "Next conversation",
+        legendLearning: "Learning now",
+        legendLearned: "Already learned",
+        expandPage: "Open this page",
+        closePage: "Close this page",
+        materialPending: "The visual memory for this page is still being prepared. A short clip, expression, or moment from this version will live here.",
+        learning: {
+          version: "Now",
+          chapter: "Learning something new",
+          date: "Not a version yet",
+          text: "It is quietly practising. When it finally learns this, another page will appear here."
+        },
+        downloadNoticeTitle: "It is still growing",
+        downloadNotice: "It is not quite ready to live in your world yet. When it learns a little more, you will be among the first to know.",
+        supportNoticeTitle: "Thank you for waiting",
+        supportNotice: "The support page is still being prepared. For now, staying here with Slime for a little while is already enough.",
+        noticeClose: "Got it",
+        diaryEvents: {
+          "0.2": { chapter: "Bounced out of the screen", date: "2026.08.29", text: "It learned to be tossed, and to land with one soft little bounce." },
+          "0.1.7": { chapter: "A little more like itself", date: "2026.08.29", text: "No new trick this time, just a glance backward at how far it had already come." },
+          "0.1.6": { chapter: "Finding its feet", date: "2026.08.29", text: "It began to understand phone touches, land more steadily, and follow a little more closely." },
+          "0.1.5": { chapter: "A room of its own", date: "2026.08.28", text: "It was no longer floating in the blank. It finally had a small room to quietly stay in." },
+          "0.1.4": { chapter: "Learning to land softly", date: "2026.08.28", text: "It discovered that the ground was kind: squash down, then slowly spring back." },
+          "0.1.3": { chapter: "Breathing and blinking", date: "2026.08.28", text: "When nobody touched it, it breathed softly and blinked now and then, waiting to be noticed." },
+          "0.1.2": { chapter: "When held", date: "2026.08.28", text: "It learned to answer a longer touch: brightening a little and staying soft beneath it." },
+          "0.1.1": { chapter: "The first little poke", date: "2026.08.28", text: "It learned that someone might poke it. So it gave a tiny bounce as a hello." },
+          "0.1.0": { chapter: "Where the story began", date: "2026.08.28", text: "At first, it only knew how to be dragged around, then softly return when released." }
+        },
+        lede: "A small life is coming closer, softly and slowly, like the first page of a quiet picture book.",
+        note: "It is still growing.",
+        caption: "It pauses for a moment, then looks at you.",
+        diaryTitle: "Diary",
+        diaryIntro: "Turn backward from its newest change and see how it slowly learned to become itself.",
+        footer: "Slime is still growing.",
+        home: "Home",
+        diary: "Diary",
+        meet: "Meet Slime",
+        enter: "Enter Diary",
+      }
+    };
+
+    const root = document.documentElement;
+    const langZh = document.getElementById("lang-zh");
+    const langEn = document.getElementById("lang-en");
+    const introTitle = document.getElementById("intro-title");
+    const eyebrow = document.querySelector(".eyebrow");
+    const homePage = document.getElementById("home-page");
+    const diaryPage = document.getElementById("diary-page");
+    const conversation = document.getElementById("conversation");
+    const conversationThread = document.getElementById("conversation-thread");
+    const slimeBubble = document.getElementById("slime-bubble");
+    const conversationPrompt = document.getElementById("conversation-prompt");
+    const conversationOptions = document.getElementById("conversation-options");
+    const conversationHistory = document.getElementById("conversation-history");
+    const historyPrev = document.getElementById("history-prev");
+    const historyNext = document.getElementById("history-next");
+    const historyStatus = document.getElementById("history-status");
+    const conversationEntry = document.getElementById("conversation-entry");
+    const entryButtons = conversationEntry.querySelectorAll(".entry-link");
+    const choicesKicker = document.getElementById("choices-kicker");
+    const choicesTitle = document.getElementById("choices-title");
+    const feedbackLink = document.getElementById("feedback-link");
+    const siteNotice = document.getElementById("site-notice");
+    const noticeTitle = document.getElementById("notice-title");
+    const noticeText = document.getElementById("notice-text");
+    const noticeClose = document.getElementById("notice-close");
+    const meetingTitle = document.getElementById("main-title");
+    const lede = document.getElementById("main-lede");
+    const noteText = document.getElementById("note-text");
+    const arrivalText = document.getElementById("arrival-text");
+    const captionText = document.getElementById("caption-text");
+    const diaryTitle = document.getElementById("diary-title");
+    const diaryKicker = document.getElementById("diary-kicker");
+    const diaryIntro = document.getElementById("diary-intro");
+    const diaryEvents = document.querySelectorAll(".event[data-version]:not(.learning-event)");
+    const legendLearning = document.getElementById("legend-learning");
+    const legendLearned = document.getElementById("legend-learned");
+    const learningVersion = document.getElementById("learning-version");
+    const learningChapter = document.getElementById("learning-chapter");
+    const learningDate = document.getElementById("learning-date");
+    const learningText = document.getElementById("learning-text");
+    const footerLine = document.getElementById("footer-line");
+    const footerHome = document.getElementById("footer-home");
+    const footerDiary = document.getElementById("footer-diary");
+    const meetBtn = document.getElementById("meet-btn");
+    const diaryBtn = document.getElementById("diary-btn");
+    const slimeWrap = document.querySelector(".slime-wrap");
+
+    const savedLang = localStorage.getItem("slime-site-lang");
+    let currentLang = savedLang === "en" ? "en" : "zh";
+    let introDone = false;
+    const answeredQuestions = new Set();
+    const conversationTurns = [];
+    let historyIndex = 0;
+
+    function applyLang(lang) {
+      currentLang = lang;
+      const t = copy[lang];
+      root.lang = lang === "zh" ? "zh-CN" : "en";
+
+      langZh.classList.toggle("active", lang === "zh");
+      langEn.classList.toggle("active", lang === "en");
+
+      if (!introDone) {
+        introTitle.textContent = "";
+      } else {
+        introTitle.textContent = t.encounter;
+      }
+
+      eyebrow.textContent = t.eyebrow;
+      meetingTitle.textContent = t.title;
+      lede.textContent = t.lede;
+      noteText.textContent = t.note;
+      arrivalText.textContent = t.title;
+      captionText.textContent = t.caption;
+      slimeBubble.textContent = t.introBubble;
+      conversationPrompt.textContent = t.conversationPrompt;
+      conversationOptions.querySelectorAll(".question-button").forEach((button) => {
+        button.textContent = t.questions[button.dataset.question];
+      });
+      historyPrev.setAttribute("aria-label", t.historyPrev);
+      historyNext.setAttribute("aria-label", t.historyNext);
+      entryButtons.forEach((button) => {
+        button.querySelector(".entry-label").textContent = t.entries[button.dataset.entry];
+      });
+      choicesKicker.textContent = t.choicesKicker;
+      choicesTitle.textContent = t.choicesTitle;
+      feedbackLink.textContent = t.feedback;
+      diaryKicker.textContent = t.diaryKicker;
+      legendLearning.textContent = t.legendLearning;
+      legendLearned.textContent = t.legendLearned;
+      learningVersion.textContent = t.learning.version;
+      learningChapter.textContent = t.learning.chapter;
+      learningDate.textContent = t.learning.date;
+      learningText.textContent = t.learning.text;
+      diaryEvents.forEach((event) => {
+        const data = t.diaryEvents[event.dataset.version];
+        event.querySelector(".chapter").textContent = data.chapter;
+        event.querySelector(".event-date").textContent = data.date;
+        event.querySelector("p").textContent = data.text;
+        const disclosure = event.querySelector(".event-disclosure");
+        if (disclosure) disclosure.textContent = disclosure.getAttribute("aria-expanded") === "true" ? t.closePage : t.expandPage;
+        const placeholder = event.querySelector(".material-placeholder");
+        if (placeholder) placeholder.textContent = t.materialPending;
+      });
+      diaryTitle.textContent = t.diaryTitle;
+      diaryIntro.textContent = t.diaryIntro;
+      footerLine.textContent = t.footer;
+      footerHome.textContent = t.home;
+      footerDiary.textContent = t.diary;
+      meetBtn.textContent = t.meet;
+      diaryBtn.textContent = t.enter;
+
+      if (!conversationHistory.hidden) renderConversationHistory();
+
+      localStorage.setItem("slime-site-lang", lang);
+    }
+
+    diaryEvents.forEach((event) => {
+      const version = event.dataset.version.replaceAll(".", "-");
+      const disclosure = document.createElement("button");
+      disclosure.className = "event-disclosure";
+      disclosure.type = "button";
+      disclosure.setAttribute("aria-expanded", "false");
+      disclosure.setAttribute("aria-controls", `material-${version}`);
+
+      const material = document.createElement("div");
+      material.className = "event-material";
+      material.id = `material-${version}`;
+      material.hidden = true;
+
+      const placeholder = document.createElement("div");
+      placeholder.className = "material-placeholder";
+      material.appendChild(placeholder);
+      event.append(disclosure, material);
+
+      disclosure.addEventListener("click", () => {
+        const expanded = disclosure.getAttribute("aria-expanded") === "true";
+        disclosure.setAttribute("aria-expanded", String(!expanded));
+        material.hidden = expanded;
+        disclosure.textContent = expanded ? copy[currentLang].expandPage : copy[currentLang].closePage;
+      });
+    });
+
+    langZh.addEventListener("click", () => applyLang("zh"));
+    langEn.addEventListener("click", () => applyLang("en"));
+
+    function turnTo(page) {
+      document.body.classList.add("turning");
+      setTimeout(() => {
+        const isDiary = page === "diary";
+        homePage.hidden = isDiary;
+        diaryPage.hidden = !isDiary;
+        introTitle.style.opacity = isDiary ? "0" : "1";
+        window.scrollTo(0, 0);
+      }, 410);
+      setTimeout(() => document.body.classList.remove("turning"), 980);
+    }
+
+    meetBtn.addEventListener("click", () => {
+      document.getElementById("hero").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    diaryBtn.addEventListener("click", () => turnTo("diary"));
+    footerHome.addEventListener("click", (event) => {
+      event.preventDefault();
+      turnTo("home");
+    });
+    footerDiary.addEventListener("click", (event) => {
+      event.preventDefault();
+      window.scrollTo(0, 0);
+    });
+
+    window.addEventListener("load", () => {
+      applyLang(currentLang);
+      runIntroSequence();
+    });
+
+    function reactToSlime() {
+      if (!slimeWrap.classList.contains("ready")) return;
+      slimeWrap.classList.remove("react");
+      void slimeWrap.offsetWidth;
+      slimeWrap.classList.add("react");
+    }
+
+    function askSlime(questionKey, button) {
+      if (!slimeWrap.classList.contains("ready") || button.disabled) return;
+      const t = copy[currentLang];
+      button.disabled = true;
+      answeredQuestions.add(questionKey);
+      const currentTurn = document.createElement("div");
+      currentTurn.className = "conversation-turn";
+
+      const questionBubble = document.createElement("div");
+      questionBubble.className = "chat-bubble user";
+      questionBubble.textContent = t.questions[questionKey];
+      currentTurn.appendChild(questionBubble);
+      conversationThread.replaceChildren(currentTurn);
+
+      setTimeout(() => {
+        const answerBubble = document.createElement("div");
+        answerBubble.className = "chat-bubble slime-message";
+        answerBubble.textContent = t.replies[questionKey];
+        currentTurn.appendChild(answerBubble);
+        conversationTurns.push(questionKey);
+        slimeWrap.classList.remove("react");
+        void slimeWrap.offsetWidth;
+        slimeWrap.classList.add("react");
+        if (answeredQuestions.size === conversationOptions.querySelectorAll(".question-button").length) {
+          setTimeout(showConversationEntries, 700);
+        }
+      }, 520);
+    }
+
+    function showConversationEntries() {
+      conversation.classList.add("complete");
+      document.getElementById("hero").classList.add("conversation-complete");
+      conversationEntry.hidden = false;
+      conversationHistory.hidden = false;
+      historyIndex = 0;
+      renderConversationHistory();
+    }
+
+    function renderConversationHistory() {
+      const t = copy[currentLang];
+      if (historyIndex === 0) {
+        slimeBubble.textContent = t.introBubble;
+        conversationThread.replaceChildren(slimeBubble);
+        historyStatus.textContent = t.historyStart;
+      } else {
+        const questionKey = conversationTurns[historyIndex - 1];
+        const turn = document.createElement("div");
+        turn.className = "conversation-turn";
+        const questionBubble = document.createElement("div");
+        questionBubble.className = "chat-bubble user";
+        questionBubble.textContent = t.questions[questionKey];
+        const answerBubble = document.createElement("div");
+        answerBubble.className = "chat-bubble slime-message";
+        answerBubble.textContent = t.replies[questionKey];
+        turn.append(questionBubble, answerBubble);
+        conversationThread.replaceChildren(turn);
+        historyStatus.textContent = t.historyCount(historyIndex, conversationTurns.length);
+      }
+      historyPrev.disabled = historyIndex === 0;
+      historyNext.disabled = historyIndex === conversationTurns.length;
+    }
+
+    historyPrev.addEventListener("click", () => {
+      if (historyIndex > 0) {
+        historyIndex -= 1;
+        renderConversationHistory();
+      }
+    });
+
+    historyNext.addEventListener("click", () => {
+      if (historyIndex < conversationTurns.length) {
+        historyIndex += 1;
+        renderConversationHistory();
+      }
+    });
+
+    function showNotice(kind) {
+      const t = copy[currentLang];
+      const isSupport = kind === "support";
+      const isFeedback = kind === "feedback";
+      noticeTitle.textContent = isFeedback ? t.feedbackNoticeTitle : (isSupport ? t.supportNoticeTitle : t.downloadNoticeTitle);
+      noticeText.textContent = isFeedback ? t.feedbackNotice : (isSupport ? t.supportNotice : t.downloadNotice);
+      noticeClose.textContent = t.noticeClose;
+      siteNotice.hidden = false;
+      noticeClose.focus();
+    }
+
+    function closeNotice() {
+      siteNotice.hidden = true;
+    }
+
+    entryButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const entry = button.dataset.entry;
+        if (entry === "diary") {
+          turnTo("diary");
+          return;
+        }
+        showNotice(entry);
+      });
+    });
+
+    feedbackLink.addEventListener("click", () => showNotice("feedback"));
+
+    noticeClose.addEventListener("click", closeNotice);
+    siteNotice.addEventListener("click", (event) => {
+      if (event.target === siteNotice) closeNotice();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !siteNotice.hidden) closeNotice();
+    });
+
+    conversationOptions.querySelectorAll(".question-button").forEach((button) => {
+      button.addEventListener("click", () => askSlime(button.dataset.question, button));
+    });
+
+    slimeWrap.addEventListener("click", reactToSlime);
+    slimeWrap.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        reactToSlime();
+      }
+    });
+
+    function typeText(target, text, speed, done) {
+      let index = 0;
+      target.textContent = "";
+      const tick = () => {
+        if (index >= text.length) {
+          done?.();
+          return;
+        }
+        target.textContent = text.slice(0, index + 1);
+        index += 1;
+        setTimeout(tick, speed);
+      };
+      tick();
+    }
+
+    function runIntroSequence() {
+      const t = copy[currentLang];
+      introDone = false;
+      homePage.hidden = true;
+      diaryPage.hidden = true;
+      conversation.classList.remove("show");
+      conversation.classList.remove("complete");
+      document.getElementById("hero").classList.remove("conversation-complete");
+      conversationEntry.hidden = true;
+      conversationHistory.hidden = true;
+      conversationThread.replaceChildren(slimeBubble);
+      answeredQuestions.clear();
+      conversationTurns.length = 0;
+      historyIndex = 0;
+      conversationOptions.querySelectorAll(".question-button").forEach((button) => {
+        button.disabled = false;
+      });
+      slimeWrap.classList.remove("ready", "react");
+      slimeWrap.setAttribute("tabindex", "-1");
+      introTitle.style.opacity = "1";
+
+      const textNode = document.createElement("span");
+      introTitle.replaceChildren(textNode);
+
+      typeText(textNode, t.introStart, 140, () => {
+        setTimeout(() => {
+          homePage.hidden = false;
+          setTimeout(() => {
+            introTitle.style.opacity = "0";
+          }, 4100);
+          setTimeout(() => {
+            introTitle.style.opacity = "1";
+            typeText(introTitle, t.encounter, 150, () => {
+              introDone = true;
+              setTimeout(() => {
+                slimeWrap.classList.add("ready");
+                slimeWrap.setAttribute("tabindex", "0");
+                setTimeout(() => conversation.classList.add("show"), 420);
+              }, 650);
+            });
+          }, 4750);
+        }, 500);
+      });
+    }
+  </script>
+</body>
+</html>

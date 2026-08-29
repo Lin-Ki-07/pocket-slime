@@ -19,7 +19,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.86, 0.91, 0.92, 1)
 
-[node name="Window" type="ColorRect" parent="."]
+[node name="Window" type="ColorRect" parent="." unique_id=606130449]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.64
@@ -31,7 +31,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.64, 0.83, 0.93, 1)
 
-[node name="WindowTopFrame" type="ColorRect" parent="Window"]
+[node name="WindowTopFrame" type="ColorRect" parent="Window" unique_id=696753321]
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
@@ -41,7 +41,7 @@ grow_vertical = 0
 mouse_filter = 2
 color = Color(0.93, 0.96, 0.95, 1)
 
-[node name="WindowBottomFrame" type="ColorRect" parent="Window"]
+[node name="WindowBottomFrame" type="ColorRect" parent="Window" unique_id=1396898665]
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 0.92
@@ -52,7 +52,7 @@ grow_vertical = 0
 mouse_filter = 2
 color = Color(0.93, 0.96, 0.95, 1)
 
-[node name="WindowLeftFrame" type="ColorRect" parent="Window"]
+[node name="WindowLeftFrame" type="ColorRect" parent="Window" unique_id=1337327780]
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 0.06
@@ -62,7 +62,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.93, 0.96, 0.95, 1)
 
-[node name="WindowRightFrame" type="ColorRect" parent="Window"]
+[node name="WindowRightFrame" type="ColorRect" parent="Window" unique_id=1640025492]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.94
@@ -73,7 +73,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.93, 0.96, 0.95, 1)
 
-[node name="WindowVerticalFrame" type="ColorRect" parent="Window"]
+[node name="WindowVerticalFrame" type="ColorRect" parent="Window" unique_id=58763932]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.47
@@ -84,7 +84,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.93, 0.96, 0.95, 1)
 
-[node name="WindowHorizontalFrame" type="ColorRect" parent="Window"]
+[node name="WindowHorizontalFrame" type="ColorRect" parent="Window" unique_id=1322261501]
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 0.47
@@ -105,7 +105,7 @@ grow_horizontal = 2
 grow_vertical = 0
 color = Color(0.66, 0.77, 0.76, 1)
 
-[node name="Baseboard" type="ColorRect" parent="."]
+[node name="Baseboard" type="ColorRect" parent="." unique_id=1996763981]
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 0.75
@@ -117,5 +117,5 @@ mouse_filter = 2
 color = Color(0.75, 0.83, 0.81, 1)
 
 [node name="Slime" parent="." unique_id=1466163615 instance=ExtResource("1_8i2tf")]
-position = Vector2(534, 1094)
+position = Vector2(513, 1076)
 landing_feedback_duration = 0.52
