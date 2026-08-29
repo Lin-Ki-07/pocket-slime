@@ -59,7 +59,7 @@ const REST_COLOR := Color(0.18, 0.70, 0.96, 0.84)
 const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 
 @export_group("Press Feel")
-@export_range(0.04, 0.5, 0.01) var press_feedback_duration := 0.16
+@export_range(0.04, 0.5, 0.01) var press_feedback_duration := 0.14
 
 @export_group("Idle Feel")
 @export_range(0.0, 0.05, 0.005) var idle_breath_amount := 0.018
