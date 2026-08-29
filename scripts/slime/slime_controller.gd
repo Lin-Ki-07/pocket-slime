@@ -268,6 +268,7 @@ func _apply_throw_motion(delta: float) -> void:
 			_trigger_landing_feedback()
 		else:
 			release_velocity.y = 0.0
+			release_velocity.x = move_toward(release_velocity.x, 0.0, ground_friction * delta)
 			should_return_to_default_ground = false
 			_trigger_landing_feedback()
 		fall_velocity = 0.0
@@ -278,6 +279,8 @@ func _apply_throw_motion(delta: float) -> void:
 			should_return_to_default_ground = false
 			fall_velocity = 0.0
 			release_velocity.y = 0.0
+		elif clamped_position.y >= default_grounded_y:
+			release_velocity.x = move_toward(release_velocity.x, 0.0, ground_friction * delta)
 
 	global_position = clamped_position
 	target_scale = _get_release_scale(release_velocity)
