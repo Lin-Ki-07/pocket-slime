@@ -397,7 +397,7 @@ func _apply_contact_shadow_feedback(delta: float) -> void:
 	var shadow_alpha := contact_shadow_rest_color.a * (1.0 - fade_weight)
 	var shadow_scale := contact_shadow_rest_scale.lerp(Vector2(0.82, 0.72), pow(air_weight, 1.35))
 	var blend := clampf(14.0 * delta, 0.0, 1.0)
-	var shadow_global_position := contact_shadow_anchor_global_position
+	var shadow_global_position := Vector2(global_position.x, contact_shadow_anchor_global_position.y)
 	contact_shadow.position = contact_shadow.position.lerp(to_local(shadow_global_position), blend)
 	contact_shadow.color = contact_shadow.color.lerp(
 		Color(
