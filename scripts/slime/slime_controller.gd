@@ -99,16 +99,16 @@ const PRESSED_COLOR := Color(0.30, 0.82, 1.0, 0.90)
 @export_range(80.0, 480.0, 10.0) var air_pose_full_distance := 180.0
 
 @export_group("Release Feel")
-@export_range(0.0, 1.0, 0.01) var release_power := 0.62
-@export_range(100.0, 3000.0, 50.0) var max_release_speed := 1150.0
-@export_range(200.0, 6000.0, 100.0) var release_deceleration := 2600.0
-@export_range(0.0, 100.0, 5.0) var stop_speed := 35.0
+@export_range(0.0, 1.0, 0.01) var release_power := 0.46
+@export_range(100.0, 3000.0, 50.0) var max_release_speed := 900.0
+@export_range(200.0, 6000.0, 100.0) var release_deceleration := 3200.0
+@export_range(0.0, 100.0, 5.0) var stop_speed := 55.0
 @export_range(200.0, 5000.0, 100.0) var fall_gravity := 2600.0
 @export_range(200.0, 3000.0, 100.0) var max_fall_speed := 1400.0
 @export_range(0.0, 20.0, 1.0) var ground_snap_distance := 4.0
 @export_range(0.0, 1.0, 0.01) var ground_bounce := 0.42
-@export_range(0.0, 2000.0, 25.0) var ground_friction := 900.0
-@export_range(0.0, 2000.0, 25.0) var air_drag := 140.0
+@export_range(0.0, 2000.0, 25.0) var ground_friction := 1550.0
+@export_range(0.0, 2000.0, 25.0) var air_drag := 220.0
 @export_range(20.0, 500.0, 5.0) var min_bounce_speed := 180.0
 
 @export_group("Play Area")
