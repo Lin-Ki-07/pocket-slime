@@ -79,7 +79,6 @@
     }
 
     /* The first cut is deliberately quiet: only the opening line and Slime. */
-    .topbar,
     .story,
     .trail,
     .caption,
@@ -89,9 +88,10 @@
 
     .conversation {
       position: absolute;
-      right: clamp(18px, 4vw, 56px);
+      left: calc(50% + min(17vw, 215px));
+      right: auto;
       top: 50%;
-      width: min(250px, 22vw);
+      width: min(260px, 23vw);
       transform: translateY(-42%) translateX(18px);
       opacity: 0;
       visibility: hidden;
@@ -134,9 +134,9 @@
 
     .conversation-entry {
       display: grid;
-      gap: 10px;
+      gap: 0;
       margin-top: 16px;
-      padding-top: 14px;
+      padding-top: 10px;
       border-top: 1px solid rgba(63,54,44,0.1);
       animation: turn-rise 0.55s cubic-bezier(.2,.8,.25,1) both;
     }
@@ -156,11 +156,15 @@
 
     .entry-link {
       appearance: none;
-      width: fit-content;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) 16px;
+      align-items: baseline;
+      column-gap: 8px;
+      width: 100%;
       max-width: 100%;
       border: 0;
-      border-bottom: 1px solid rgba(63,54,44,0.22);
-      padding: 3px 0 4px;
+      border-bottom: 1px solid rgba(63,54,44,0.1);
+      padding: 10px 0 11px;
       background: transparent;
       color: var(--ink);
       font: inherit;
@@ -168,13 +172,41 @@
       line-height: 1.5;
       text-align: left;
       cursor: pointer;
-      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      transition: color 0.2s ease, border-color 0.2s ease, padding-left 0.2s ease;
+    }
+
+    .entry-index {
+      color: rgba(63,54,44,0.38);
+      font-family: "Cormorant Garamond", serif;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .entry-label {
+      min-width: 0;
+    }
+
+    .entry-link::after {
+      content: "\2192";
+      color: rgba(63,54,44,0.34);
+      font-size: 0.9rem;
+      transition: color 0.2s ease, transform 0.2s ease;
     }
 
     .entry-link:hover {
       color: var(--slime-deep);
       border-color: var(--slime);
-      transform: translateX(4px);
+      padding-left: 4px;
+    }
+
+    .entry-link:hover::after {
+      color: var(--slime-deep);
+      transform: translateX(3px);
+    }
+
+    .entry-link:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 4px;
     }
 
     .site-notice {
@@ -347,19 +379,16 @@
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-      position: relative;
-      z-index: 5;
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      z-index: 35;
     }
 
     .lang-switch {
       display: inline-flex;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      overflow: hidden;
-      background: rgba(255,255,255,0.45);
-      box-shadow: var(--shadow);
+      align-items: center;
+      gap: 5px;
     }
 
     .lang-switch button {
@@ -367,15 +396,26 @@
       border: 0;
       background: transparent;
       color: var(--muted);
-      padding: 9px 14px;
+      padding: 4px 5px;
       font: inherit;
+      font-size: 0.74rem;
       cursor: pointer;
       transition: 0.2s ease;
     }
 
+    .lang-switch button + button::before {
+      content: "/";
+      margin-right: 9px;
+      color: rgba(63,54,44,0.24);
+    }
+
     .lang-switch button.active {
-      background: rgba(255,255,255,0.88);
       color: var(--ink);
+    }
+
+    .lang-switch button:focus-visible {
+      outline: 2px solid rgba(74, 178, 239, 0.42);
+      outline-offset: 3px;
     }
 
     .scene {
@@ -789,6 +829,12 @@
         min-height: 100vh;
       }
 
+      .conversation {
+        left: auto;
+        right: clamp(18px, 3vw, 32px);
+        width: min(240px, 27vw);
+      }
+
       .story {
         padding-left: 0;
       }
@@ -797,6 +843,11 @@
     }
 
     @media (max-width: 640px) {
+      .topbar {
+        top: 16px;
+        right: 16px;
+      }
+
       .intro-title {
         top: 9.5vh;
         min-height: 3.8em;
@@ -816,23 +867,7 @@
       }
 
       .conversation {
-        right: 50%;
-        top: auto;
-        bottom: 5vh;
-        width: min(84vw, 330px);
-        transform: translateX(50%) translateY(18px);
-      }
-
-      .conversation.show {
-        transform: translateX(50%) translateY(0);
-      }
-
-      .slime-reply-bubble {
         left: auto;
-        top: auto;
-      }
-
-      .conversation {
         right: 50%;
         top: auto;
         bottom: 5vh;
@@ -899,9 +934,9 @@
               <button class="question-button" type="button" data-question="speak">你会说话吗？</button>
             </div>
             <div class="conversation-entry" id="conversation-entry" hidden>
-              <button class="entry-link" type="button" data-entry="download">让它住进你的世界</button>
-              <button class="entry-link" type="button" data-entry="diary">翻开成长的记录</button>
-              <button class="entry-link" type="button" data-entry="support">支持它的成长</button>
+              <button class="entry-link" type="button" data-entry="download"><span class="entry-index">01</span><span class="entry-label">让它住进你的世界</span></button>
+              <button class="entry-link" type="button" data-entry="diary"><span class="entry-index">02</span><span class="entry-label">翻开成长的记录</span></button>
+              <button class="entry-link" type="button" data-entry="support"><span class="entry-index">03</span><span class="entry-label">支持它的成长</span></button>
             </div>
           </aside>
         </div>
@@ -1158,7 +1193,7 @@
         button.textContent = t.questions[button.dataset.question];
       });
       entryButtons.forEach((button) => {
-        button.textContent = t.entries[button.dataset.entry];
+        button.querySelector(".entry-label").textContent = t.entries[button.dataset.entry];
       });
       diaryEvents.forEach((event) => {
         const data = t.diaryEvents[event.dataset.version];
@@ -1230,7 +1265,7 @@
       questionBubble.className = "chat-bubble user";
       questionBubble.textContent = t.questions[questionKey];
       currentTurn.appendChild(questionBubble);
-      conversationThread.replaceChildren(slimeBubble, currentTurn);
+      conversationThread.replaceChildren(currentTurn);
 
       setTimeout(() => {
         const answerBubble = document.createElement("div");
