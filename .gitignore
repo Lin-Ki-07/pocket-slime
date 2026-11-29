@@ -27,7 +27,17 @@ desktop.ini
 .vscode/
 .idea/
 
-# Local reference clones
-references/*/
-!references/README.md
-!references/pocket-slime-visual-reference.png
+# Private development notes, plans, references and history backups
+/.local-private/
+/docs/
+/demo-version/
+/references/
+**/mylearning*.md
+**/my-learning*.md
+/slime-site/README.md
+/.agents/
+/.codex/
+
+# Local recording source and processing previews
+/assets/demo/pocket-slime-demo.mp4
+/assets/demo/contact-sheet.jpg
